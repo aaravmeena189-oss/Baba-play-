@@ -1,0 +1,6 @@
+{
+  "name": "Baba Play",
+  "description": "Baba Play multi-device gaming platform featuring WinGo, Aviator, Chicken Road 2, wallet, agency, and Admin Master Control.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

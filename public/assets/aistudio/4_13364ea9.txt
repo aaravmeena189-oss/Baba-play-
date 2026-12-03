@@ -1,0 +1,3340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Baba Play • WinGo, Aviator & Chicken Road 2</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
+    input, select, textarea { user-select: text; }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: radial-gradient(circle at top, #12151f 0%, #050609 100%);
+      color: #f8fafc;
+      margin: 0;
+      padding: 0;
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+    }
+    .font-logo { font-family: 'Outfit', sans-serif; letter-spacing: -0.02em; }
+    .app-shell {
+      width: 100%;
+      max-width: 430px;
+      min-height: 100dvh;
+      background-color: #f4f6fb;
+      color: #0f172a;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow-x: hidden;
+      box-shadow: 0 0 80px rgba(0, 0, 0, 0.98);
+    }
+    .coral-grad {
+      background: linear-gradient(135deg, #ff7e5f 0%, #ff473d 100%);
+    }
+    .btn-coral {
+      background: linear-gradient(135deg, #ff7e5f 0%, #ff473d 100%);
+      box-shadow: 0 6px 18px rgba(255, 71, 61, 0.35);
+      transition: transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.12s ease;
+    }
+    .btn-coral:active:not(:disabled) { transform: scale(0.97); }
+
+    /* WinGo Balls */
+    .wingo-ball {
+      aspect-ratio: 1 / 1;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      box-shadow: inset 0 -4px 6px rgba(0, 0, 0, 0.25), inset 0 3px 5px rgba(255, 255, 255, 0.65), 0 3px 6px rgba(0, 0, 0, 0.22);
+      transition: transform 0.14s ease;
+    }
+    .wingo-ball:active, .wingo-ball.ball-highlight { transform: scale(1.12); }
+    .wingo-ball::before {
+      content: "";
+      position: absolute;
+      inset: 4px;
+      border-radius: 9999px;
+      border: 2px dashed rgba(255, 255, 255, 0.85);
+      pointer-events: none;
+    }
+    .wingo-ball-core {
+      width: 56%;
+      height: 56%;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 30%, #ffffff 0%, #f1f5f9 100%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 16px;
+      position: relative;
+      z-index: 2;
+    }
+    .ball-green { background: radial-gradient(circle at 30% 30%, #34d399, #10b981 65%, #047857); }
+    .ball-green .wingo-ball-core { color: #059669; }
+    .ball-red { background: radial-gradient(circle at 30% 30%, #fb7185, #ef4444 65%, #b91c1c); }
+    .ball-red .wingo-ball-core { color: #dc2626; }
+    .ball-zero { background: linear-gradient(135deg, #ef4444 49%, #a855f7 51%); }
+    .ball-zero .wingo-ball-core { color: #9333ea; }
+    .ball-five { background: linear-gradient(135deg, #10b981 49%, #a855f7 51%); }
+    .ball-five .wingo-ball-core { color: #9333ea; }
+
+    .mini-ball {
+      width: 22px;
+      height: 22px;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.25);
+    }
+    .mini-ball::before {
+      content: "";
+      position: absolute;
+      inset: 2px;
+      border-radius: 9999px;
+      border: 1.5px dashed rgba(255,255,255,0.85);
+    }
+    .mini-ball span {
+      width: 13px;
+      height: 13px;
+      border-radius: 9999px;
+      background: #fff;
+      font-size: 9px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1;
+    }
+
+    .wingo-ticket {
+      background: linear-gradient(135deg, #ff7a59 0%, #ff5442 100%);
+      position: relative;
+      border-radius: 14px;
+      box-shadow: 0 6px 16px rgba(255, 84, 66, 0.3);
+    }
+    .wingo-ticket::before, .wingo-ticket::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      width: 18px;
+      height: 18px;
+      border-radius: 9999px;
+      background-color: #f7f8ff;
+      transform: translateX(-50%);
+      z-index: 5;
+    }
+    .wingo-ticket::before { top: -9px; }
+    .wingo-ticket::after { bottom: -9px; }
+
+    .flip-digit {
+      background: #ffffff;
+      color: #ff5442;
+      font-weight: 900;
+      font-size: 18px;
+      width: 22px;
+      height: 28px;
+      border-radius: 4px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+    }
+
+    .betslip-header-chevron {
+      clip-path: polygon(0 0, 100% 0, 100% 78%, 50% 100%, 0 78%);
+    }
+
+    /* Chicken Road 2 */
+    .road-viewport {
+      position: relative;
+      flex: 1;
+      min-height: 270px;
+      background-color: #5c5f64;
+      overflow: hidden;
+      display: flex;
+      align-items: stretch;
+    }
+    .road-track {
+      display: flex;
+      align-items: stretch;
+      height: 100%;
+      transition: transform 0.36s cubic-bezier(0.25, 1, 0.5, 1);
+      will-change: transform;
+      position: relative;
+    }
+    .start-sidewalk {
+      width: 152px;
+      min-width: 152px;
+      height: 100%;
+      position: relative;
+      display: flex;
+      background: #9ea3ab;
+      border-right: 6px solid #787d85;
+    }
+    .grass-strip {
+      width: 32px;
+      height: 100%;
+      background: linear-gradient(180deg, #74b72e 0%, #619e22 100%);
+      border-right: 3px solid #497a16;
+      position: relative;
+    }
+    .stone-tiles {
+      flex: 1;
+      height: 100%;
+      background-color: #aeb3bb;
+      background-image:
+        linear-gradient(to bottom, rgba(75, 80, 88, 0.45) 2px, transparent 2px),
+        linear-gradient(to right, rgba(75, 80, 88, 0.35) 2px, transparent 2px);
+      background-size: 54px 36px;
+      position: relative;
+    }
+    .curb-blocks {
+      width: 16px;
+      height: 100%;
+      background-color: #9398a1;
+      background-image: linear-gradient(to bottom, #63676e 3px, transparent 3px);
+      background-size: 100% 52px;
+      border-left: 2px solid #757a82;
+    }
+    .road-lane {
+      width: 142px;
+      min-width: 142px;
+      height: 100%;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-right: 4px dashed rgba(255, 255, 255, 0.65);
+    }
+    .manhole {
+      width: 100px;
+      height: 100px;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 35% 30%, #686b70 0%, #4b4e53 68%, #383a3e 100%);
+      border: 6px solid #3c3e42;
+      box-shadow: inset 0 0 0 3px #6d7076, 0 6px 12px rgba(0, 0, 0, 0.38);
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .manhole-text {
+      position: relative;
+      z-index: 2;
+      font-weight: 800;
+      font-size: 17px;
+      color: #e4e7ec;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85);
+    }
+    .manhole.passed {
+      border-color: #22c55e;
+      background: radial-gradient(circle at 35% 30%, #22c55e 0%, #15803d 75%, #14532d 100%);
+    }
+    .manhole.crashed {
+      border-color: #ef4444;
+      background: radial-gradient(circle at 50% 50%, #f97316 0%, #dc2626 70%, #7f1d1d 100%);
+    }
+    #chicken-actor {
+      position: absolute;
+      top: 50%;
+      left: 86px;
+      transform: translate(-50%, -56%);
+      z-index: 20;
+      transition: left 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: none;
+    }
+
+    @keyframes avPropSpin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    .av-prop-spin { animation: avPropSpin 0.9s linear infinite; }
+
+    #confetti-canvas { position: fixed; inset: 0; pointer-events: none; z-index: 95; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+  </style>
+</head>
+<body>
+
+  <canvas id="confetti-canvas"></canvas>
+
+  <div class="app-shell">
+
+    <!-- SMS OTP TOAST -->
+    <div id="sms-toast" class="fixed top-3 left-1/2 -translate-x-1/2 z-[85] w-[92%] max-w-[400px] pointer-events-none opacity-0 -translate-y-6 transition-all duration-300">
+      <div class="pointer-events-auto rounded-2xl bg-slate-900 border border-amber-400 p-3.5 shadow-2xl flex items-center justify-between gap-3 text-white">
+        <div class="min-w-0">
+          <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-400">SMS • BABA PLAY OTP</div>
+          <div class="text-xs text-slate-200 mt-0.5">Verification Code: <span id="sms-otp-val" class="font-black text-white tracking-widest text-sm">123456</span></div>
+        </div>
+        <button type="button" onclick="autoFillOtp()" class="btn-coral px-3 py-1.5 rounded-xl text-white font-extrabold text-xs shrink-0">
+          Auto-Fill
+        </button>
+      </div>
+    </div>
+
+    <!-- GENERAL TOAST -->
+    <div id="toast-pill" class="fixed top-16 left-1/2 -translate-x-1/2 z-[85] pointer-events-none opacity-0 transition-opacity duration-200 w-[88%] max-w-[380px]">
+      <div id="toast-text" class="px-4 py-2.5 rounded-xl text-xs font-extrabold text-center shadow-xl border"></div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 1: AUTHENTICATION (LOG IN, OTP LOGIN, REGISTER & 1-TAP DEMO)   -->
+    <!-- ===================================================================== -->
+    <div id="auth-screen" class="flex-1 flex flex-col bg-[#f4f6fb] min-h-dvh">
+      <div class="coral-grad px-4 pt-3 pb-7 text-white rounded-b-3xl shadow-md">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-1.5">
+            <span class="w-7 h-7 rounded-lg bg-white text-[#ff5442] font-black flex items-center justify-center text-sm shadow">BP</span>
+            <span class="font-logo text-xl font-black tracking-tight">Baba Play</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-full bg-white/20 text-[10px] font-extrabold">LIVE</span>
+            <button type="button" onclick="openAdminGate()" class="px-3 py-1.5 rounded-full bg-slate-950/90 border border-amber-400/50 text-amber-300 text-[11px] font-black shadow-lg">🛡️ Admin</button>
+          </div>
+        </div>
+        <h1 id="auth-hero-title" class="text-xl font-black mt-4">Log in</h1>
+        <p id="auth-hero-sub" class="text-xs text-white/90 mt-1">Log in with Password, Mobile OTP, or Register a new account</p>
+      </div>
+
+      <div class="p-4 -mt-4 flex-1 flex flex-col justify-between">
+        <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-4">
+          <div class="grid grid-cols-2 border-b border-slate-100">
+            <button type="button" id="tab-btn-login" onclick="switchAuthTab('login')" class="pb-2.5 text-sm font-extrabold text-[#ff5442] border-b-2 border-[#ff5442]">
+              📱 Log in
+            </button>
+            <button type="button" id="tab-btn-register" onclick="switchAuthTab('register')" class="pb-2.5 text-sm font-bold text-slate-400">
+              ✨ Register
+            </button>
+          </div>
+
+          <!-- LOGIN PANEL -->
+          <div id="panel-login" class="space-y-3.5">
+            <!-- Password vs Mobile OTP Switch -->
+            <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#f7f8ff] border border-slate-200">
+              <button type="button" id="login-mode-pass" onclick="setLoginMode('password')" class="py-1.5 rounded-lg text-xs font-extrabold coral-grad text-white shadow-xs">
+                🔒 Password
+              </button>
+              <button type="button" id="login-mode-otp" onclick="setLoginMode('otp')" class="py-1.5 rounded-lg text-xs font-bold text-slate-500">
+                📲 Mobile OTP
+              </button>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">📱 Phone number</label>
+              <div class="flex items-center rounded-xl bg-[#f7f8ff] border border-slate-200 focus-within:border-[#ff5442] overflow-hidden">
+                <span class="px-3 py-3 text-sm font-extrabold text-slate-700 border-r border-slate-200">+91</span>
+                <input type="tel" id="login-mobile" maxlength="10" inputmode="numeric" placeholder="Enter 10-digit number" class="w-full bg-transparent px-3 py-3 text-sm font-semibold text-slate-900 focus:outline-none" />
+                <button type="button" id="login-send-otp-btn" onclick="sendOtp('login')" class="hidden px-3 py-3 bg-[#ff5442] text-white text-xs font-extrabold shrink-0">
+                  Send OTP
+                </button>
+              </div>
+            </div>
+
+            <div id="login-pass-wrap">
+              <label class="block text-xs font-bold text-slate-700 mb-1.5">🔒 Password</label>
+              <input type="password" id="login-password" placeholder="Please enter password" class="w-full rounded-xl bg-[#f7f8ff] border border-slate-200 focus:border-[#ff5442] px-3.5 py-3 text-sm font-semibold text-slate-900 focus:outline-none" />
+            </div>
+
+            <div id="login-otp-wrap" class="hidden">
+              <div class="flex items-center justify-between mb-1.5">
+                <label class="text-xs font-bold text-slate-700">🔢 6-Digit SMS OTP</label>
+                <span id="login-otp-hint" class="text-[10px] text-slate-400">Tap Send OTP above</span>
+              </div>
+              <input type="text" id="login-otp-input" maxlength="6" inputmode="numeric" placeholder="Enter 6-digit OTP" class="w-full rounded-xl bg-[#f7f8ff] border border-slate-200 focus:border-[#ff5442] px-3.5 py-3 text-sm font-extrabold tracking-widest text-slate-900 focus:outline-none" />
+            </div>
+
+            <button type="button" onclick="handleLogin()" class="btn-coral w-full py-3.5 rounded-full text-sm font-extrabold text-white tracking-wide">
+              Log in
+            </button>
+
+            <button type="button" onclick="switchAuthTab('register')" class="w-full py-3 rounded-full border border-[#ff5442] text-[#ff5442] text-sm font-extrabold">
+              Register New Account
+            </button>
+
+            <button type="button" onclick="quickDemoLogin()" class="w-full py-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs font-black shadow-2xs">
+              ⚡ 1-Tap Instant Demo Account (₹1,000)
+            </button>
+          </div>
+
+          <!-- REGISTER PANEL -->
+          <div id="panel-register" class="hidden space-y-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">👤 Full Name</label>
+              <input type="text" id="reg-name" placeholder="Enter your full name" class="w-full rounded-xl bg-[#f7f8ff] border border-slate-200 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">📱 Phone number</label>
+              <div class="flex items-center rounded-xl bg-[#f7f8ff] border border-slate-200 overflow-hidden">
+                <span class="px-3 py-2.5 text-sm font-extrabold text-slate-700 border-r border-slate-200">+91</span>
+                <input type="tel" id="reg-mobile" maxlength="10" inputmode="numeric" placeholder="10-digit mobile number" class="w-full bg-transparent px-3 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none" />
+                <button type="button" onclick="sendOtp('register')" class="px-3 py-2.5 bg-[#ff5442] text-white text-xs font-extrabold shrink-0">
+                  Send OTP
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="text-xs font-bold text-slate-700">🔢 Verification Code (OTP)</label>
+                <span id="reg-otp-hint" class="text-[10px] text-slate-400">Tap Send OTP</span>
+              </div>
+              <input type="text" id="reg-otp-input" maxlength="6" inputmode="numeric" placeholder="Enter 6-digit OTP" class="w-full rounded-xl bg-[#f7f8ff] border border-slate-200 px-3.5 py-2.5 text-sm font-extrabold tracking-widest text-slate-900 focus:outline-none" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">🔒 Set Password</label>
+              <input type="password" id="reg-password" placeholder="Min 6 characters" class="w-full rounded-xl bg-[#f7f8ff] border border-slate-200 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none" />
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">🎟️ Invite Code (Optional)</label>
+              <input type="text" id="reg-invite-code" placeholder="Please enter the invitation code" class="w-full rounded-xl bg-[#f7f8ff] border border-slate-200 px-3.5 py-2.5 text-sm font-semibold text-slate-900 focus:outline-none" />
+            </div>
+
+            <button type="button" onclick="handleRegister()" class="btn-coral w-full py-3.5 rounded-full text-sm font-extrabold text-white tracking-wide mt-1">
+              Register & Get ₹100 Bonus
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 2: BABA PLAY LOBBY SHELL (HOME, ACTIVITY, PROMOTION, ACCOUNT)  -->
+    <!-- ===================================================================== -->
+    <div id="lobby-shell" class="hidden flex-1 flex flex-col min-h-dvh bg-[#f7f8ff] relative">
+
+      <!-- FLOATING RIGHT-EDGE QUICK DOCK -->
+      <div class="fixed right-1.5 top-[42%] z-30 flex flex-col items-center gap-2.5">
+        <button type="button" onclick="claimDailyBonus()" class="w-11 h-11 rounded-full bg-gradient-to-br from-pink-500 to-rose-600 border-2 border-white shadow-lg flex items-center justify-center text-xl" title="Daily Gift">
+          🎁
+        </button>
+        <button type="button" onclick="openSpinModal()" class="w-11 h-11 rounded-full bg-gradient-to-br from-amber-400 to-orange-600 border-2 border-white shadow-lg flex items-center justify-center text-xl" title="Lucky Spin">
+          🎡
+        </button>
+        <button type="button" onclick="openGame('aviator')" class="w-11 h-11 rounded-full bg-gradient-to-br from-indigo-600 to-purple-700 border-2 border-white shadow-lg flex items-center justify-center text-xl" title="Aviator">
+          🐉
+        </button>
+        <button type="button" onclick="openSupportModal()" class="w-11 h-11 rounded-full bg-gradient-to-br from-sky-400 to-blue-600 border-2 border-white shadow-lg flex items-center justify-center text-xl" title="Customer Service">
+          🤖
+        </button>
+      </div>
+
+      <!-- LOBBY TAB 1: HOME -->
+      <div id="tab-home" class="flex-1 overflow-y-auto pb-24">
+        <div class="px-3.5 py-2.5 bg-white border-b border-slate-100 flex items-center justify-between sticky top-0 z-20">
+          <div class="flex items-center gap-1.5">
+            <span class="font-logo text-2xl font-black text-[#ff5442] tracking-tight">BabaPlay</span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <div onclick="openDepositScreen()" class="cursor-pointer flex items-center gap-2 bg-[#f7f8ff] border border-slate-200 pl-3 pr-1.5 py-1 rounded-full shadow-2xs">
+              <div class="leading-tight">
+                <div class="text-xs font-black text-slate-900 tabular-nums">₹<span id="lobby-balance">100.00</span></div>
+                <div class="text-[9px] font-bold text-slate-400">Balance</div>
+              </div>
+              <span class="w-6 h-6 rounded-full coral-grad text-white flex items-center justify-center text-sm font-black shadow">+</span>
+            </div>
+
+            <button type="button" onclick="openAdminGate()" class="px-2.5 py-1.5 rounded-full bg-slate-900 text-amber-300 text-[10px] font-black shadow">
+              🛡️ Admin
+            </button>
+          </div>
+        </div>
+
+        <div class="p-3.5 space-y-3.5">
+          <!-- Invite Banner -->
+          <div onclick="switchLobbyTab('promo')" class="cursor-pointer rounded-2xl p-4 bg-gradient-to-r from-[#5a0b0b] via-[#991b1b] to-[#b45309] text-white shadow-md flex items-center justify-between">
+            <div>
+              <div class="text-[10px] font-extrabold uppercase tracking-wider text-amber-300">BABA PLAY VIP AGENCY</div>
+              <div class="font-logo text-xl font-black leading-tight mt-0.5">INVITE FRIENDS</div>
+              <div class="text-[11px] text-amber-200 font-bold">CLAIM BONUS UP TO ₹2,000,000</div>
+            </div>
+            <div class="text-4xl">👑</div>
+          </div>
+
+          <!-- Announcement Bar -->
+          <div class="px-3 py-2 rounded-full bg-white border border-slate-100 flex items-center justify-between gap-2 shadow-2xs">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="text-[#ff5442] text-sm">🔊</span>
+              <span id="home-announcement-marquee" class="text-[11px] font-semibold text-slate-600 truncate">For smooth withdrawals, please make sure your account details are correct before submitting!</span>
+            </div>
+            <button type="button" onclick="openSupportModal()" class="btn-coral px-3 py-1 rounded-full text-[10px] font-extrabold text-white shrink-0">Detail</button>
+          </div>
+
+          <!-- 8 Category Tiles -->
+          <div class="grid grid-cols-4 gap-2 text-center text-[11px] font-extrabold">
+            <div onclick="openGame('wingo')" class="cursor-pointer rounded-2xl p-2 bg-white border-2 border-[#ff5442] text-[#ff5442] shadow-2xs">
+              <div class="w-9 h-9 mx-auto rounded-full bg-orange-50 flex items-center justify-center text-lg mb-1">🔥</div>
+              <span>Popular</span>
+            </div>
+            <div onclick="openGame('wingo')" class="cursor-pointer rounded-2xl p-2 bg-white border border-slate-100 text-rose-500">
+              <div class="w-9 h-9 mx-auto rounded-full bg-rose-50 flex items-center justify-center text-lg mb-1">🎱</div>
+              <span>Lottery</span>
+            </div>
+            <div onclick="openGame('aviator')" class="cursor-pointer rounded-2xl p-2 bg-white border border-slate-100 text-purple-600">
+              <div class="w-9 h-9 mx-auto rounded-full bg-purple-50 flex items-center justify-center text-lg mb-1">🎰</div>
+              <span>Slots</span>
+            </div>
+            <div onclick="openGame('aviator')" class="cursor-pointer rounded-2xl p-2 bg-white border border-slate-100 text-sky-600">
+              <div class="w-9 h-9 mx-auto rounded-full bg-sky-50 flex items-center justify-center text-lg mb-1">✈️</div>
+              <span>Original</span>
+            </div>
+            <div onclick="openGame('wingo')" class="cursor-pointer rounded-2xl p-2 bg-white border border-slate-100 text-indigo-600">
+              <div class="w-9 h-9 mx-auto rounded-full bg-indigo-50 flex items-center justify-center text-lg mb-1">🎲</div>
+              <span>Casino</span>
+            </div>
+            <div onclick="openGame('chicken')" class="cursor-pointer rounded-2xl p-2 bg-white border border-slate-100 text-orange-600">
+              <div class="w-9 h-9 mx-auto rounded-full bg-orange-50 flex items-center justify-center text-lg mb-1">⚽</div>
+              <span>Sports</span>
+            </div>
+            <div onclick="openGame('wingo')" class="cursor-pointer rounded-2xl p-2 bg-white border border-slate-100 text-amber-600">
+              <div class="w-9 h-9 mx-auto rounded-full bg-amber-50 flex items-center justify-center text-lg mb-1">🃏</div>
+              <span>PVC</span>
+            </div>
+            <div onclick="openGame('chicken')" class="cursor-pointer rounded-2xl p-2 bg-white border border-slate-100 text-blue-600">
+              <div class="w-9 h-9 mx-auto rounded-full bg-blue-50 flex items-center justify-center text-lg mb-1">🐟</div>
+              <span>Fishing</span>
+            </div>
+          </div>
+
+          <!-- Platform Recommendation (Aviator, Chicken Road 2, WinGo 30s) -->
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h2 class="text-sm font-black text-slate-900">Platform recommendation</h2>
+              <span class="text-[10px] font-bold text-[#ff5442]">HOT • LIVE</span>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5">
+              <!-- AVIATOR CARD -->
+              <div onclick="openGame('aviator')" class="cursor-pointer rounded-2xl overflow-hidden bg-slate-950 shadow-lg relative h-36 flex flex-col justify-end border border-rose-500/30">
+                <img id="card-img-aviator" src="" class="hidden absolute inset-0 w-full h-full object-cover" />
+                <div id="card-art-aviator" class="absolute inset-0 bg-[radial-gradient(circle_at_50%_30%,#e11d48_0%,#881337_55%,#090a0f_100%)] flex flex-col items-center justify-center p-2">
+                  <svg class="w-16 h-16 drop-shadow-[0_6px_12px_rgba(0,0,0,0.7)]" viewBox="0 0 80 80" fill="none">
+                    <path d="M12 46L34 38L44 20L52 22L46 38L66 34L70 38L46 46L50 58L43 60L36 47L16 52L12 46Z" fill="#ff2a4b" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>
+                    <circle cx="69" cy="36" r="4" fill="#fbbf24"/>
+                  </svg>
+                </div>
+                <div class="relative z-10 p-2 bg-gradient-to-t from-black via-black/60 to-transparent text-center">
+                  <div class="font-logo text-xs font-black text-white tracking-wider">AVIATOR</div>
+                </div>
+              </div>
+
+              <!-- CHICKEN ROAD 2 CARD -->
+              <div onclick="openGame('chicken')" class="cursor-pointer rounded-2xl overflow-hidden bg-slate-950 shadow-lg relative h-36 flex flex-col justify-end border border-amber-500/30">
+                <img id="card-img-chicken" src="" class="hidden absolute inset-0 w-full h-full object-cover" />
+                <div id="card-art-chicken" class="absolute inset-0 bg-[radial-gradient(circle_at_50%_25%,#f59e0b_0%,#b45309_55%,#18181b_100%)] flex flex-col items-center justify-center p-2">
+                  <svg class="w-16 h-16 drop-shadow-[0_6px_12px_rgba(0,0,0,0.7)]" viewBox="0 0 80 80" fill="none">
+                    <circle cx="40" cy="44" r="18" fill="#ffffff"/>
+                    <path d="M35 26C35 20 42 18 44 24C46 19 52 21 50 27" fill="#ef4444"/>
+                    <polygon points="54,38 64,42 54,46" fill="#f59e0b"/>
+                    <circle cx="47" cy="38" r="2.5" fill="#0f172a"/>
+                  </svg>
+                </div>
+                <div class="relative z-10 p-2 bg-gradient-to-t from-black via-black/60 to-transparent text-center">
+                  <div class="font-logo text-[11px] font-black text-amber-300 leading-tight">CHICKEN ROAD 2</div>
+                </div>
+              </div>
+
+              <!-- WINGO 30S CARD -->
+              <div onclick="openGame('wingo')" class="cursor-pointer rounded-2xl overflow-hidden bg-slate-950 shadow-lg relative h-36 flex flex-col justify-end border border-emerald-500/30">
+                <img id="card-img-wingo" src="" class="hidden absolute inset-0 w-full h-full object-cover" />
+                <div id="card-art-wingo" class="absolute inset-0 bg-[radial-gradient(circle_at_50%_25%,#10b981_0%,#065f46_55%,#090d16_100%)] flex flex-col items-center justify-center p-2">
+                  <div class="w-14 h-14 rounded-full bg-gradient-to-br from-emerald-400 via-purple-500 to-rose-500 p-1 shadow-xl flex items-center justify-center">
+                    <div class="w-full h-full rounded-full bg-white flex items-center justify-center font-logo text-xl font-black text-slate-900">8</div>
+                  </div>
+                </div>
+                <div class="relative z-10 p-2 bg-gradient-to-t from-black via-black/60 to-transparent text-center">
+                  <div class="font-logo text-xs font-black text-emerald-300 tracking-wider">WINGO 30S</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LOBBY TAB 2: ACTIVITY -->
+      <div id="tab-activity" class="hidden flex-1 p-4 space-y-3 overflow-y-auto pb-24">
+        <h2 class="text-base font-black text-slate-900">🎉 Activity & Rewards</h2>
+        <div class="rounded-2xl p-4 coral-grad text-white space-y-2 shadow">
+          <div class="text-xs font-extrabold uppercase">Daily Attendance Bonus</div>
+          <p class="text-xs text-white/90">Check in daily to receive +₹250 instant wallet bonus!</p>
+          <button type="button" onclick="claimDailyBonus()" class="px-4 py-2 rounded-full bg-white text-[#ff5442] text-xs font-extrabold">Claim +₹250</button>
+        </div>
+        <div class="rounded-2xl p-4 bg-white border border-slate-100 flex items-center justify-between">
+          <div>
+            <div class="text-sm font-extrabold text-slate-900">Lucky Spin Wheel</div>
+            <div class="text-xs text-slate-500">Win up to ₹500 free bonus</div>
+          </div>
+          <button type="button" onclick="openSpinModal()" class="btn-coral px-4 py-2 rounded-full text-xs font-extrabold text-white">Spin</button>
+        </div>
+      </div>
+
+      <!-- LOBBY TAB 3: PROMOTION (AGENCY & INVITE COMMISSION) -->
+      <div id="tab-promo" class="hidden flex-1 overflow-y-auto pb-24">
+        <div class="coral-grad pt-4 pb-12 px-4 text-center text-white">
+          <div class="text-base font-extrabold">Agency</div>
+          <div id="agency-yesterday-comm" class="text-4xl font-black mt-2">0.00</div>
+          <div class="inline-block px-4 py-1 rounded-full bg-white text-[#ff5442] text-xs font-extrabold mt-2">
+            Yesterday's total commission
+          </div>
+          <div class="text-[11px] text-white/90 mt-1.5">Upgrade the level to increase commission income</div>
+        </div>
+
+        <div class="px-3.5 -mt-8 space-y-3">
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+            <div class="grid grid-cols-2 coral-grad text-white text-xs font-extrabold text-center py-2.5">
+              <span>Direct subordinates</span>
+              <span>Team subordinates</span>
+            </div>
+            <div class="grid grid-cols-2 divide-x divide-slate-100 p-3 text-center text-xs">
+              <div class="space-y-2">
+                <div><div id="ag-dir-reg" class="text-sm font-black text-slate-900">0</div><div class="text-[10px] text-slate-500">Number of register</div></div>
+                <div><div id="ag-dir-dep-cnt" class="text-sm font-black text-emerald-600">0</div><div class="text-[10px] text-slate-500">Deposit number</div></div>
+                <div><div id="ag-dir-dep-amt" class="text-sm font-black text-amber-500">0</div><div class="text-[10px] text-slate-500">Deposit amount</div></div>
+              </div>
+              <div class="space-y-2">
+                <div><div id="ag-team-reg" class="text-sm font-black text-slate-900">0</div><div class="text-[10px] text-slate-500">Number of register</div></div>
+                <div><div id="ag-team-dep-cnt" class="text-sm font-black text-emerald-600">0</div><div class="text-[10px] text-slate-500">Deposit number</div></div>
+                <div><div id="ag-team-dep-amt" class="text-sm font-black text-amber-500">0</div><div class="text-[10px] text-slate-500">Deposit amount</div></div>
+              </div>
+            </div>
+          </div>
+
+          <button type="button" onclick="copyInviteLink()" class="btn-coral w-full py-3.5 rounded-full text-sm font-extrabold text-white tracking-wide">
+            INVITATION LINK
+          </button>
+
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-100 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-lg bg-rose-50 text-[#ff5442] flex items-center justify-center font-black">📋</span>
+              <span class="text-xs font-extrabold text-slate-800">Copy invitation code</span>
+            </div>
+            <button type="button" onclick="copyInviteCode()" class="flex items-center gap-1.5 text-xs font-bold text-slate-500">
+              <span id="promo-ref-code" class="font-mono text-slate-800">819151641051</span>
+              <span>📄</span>
+            </button>
+          </div>
+
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-100 flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <span class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center font-black">💰</span>
+              <span class="text-xs font-extrabold text-slate-800">Total Commission Earned</span>
+            </div>
+            <span class="text-sm font-black text-emerald-600">₹<span id="agency-total-comm">0.00</span></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- LOBBY TAB 4: ACCOUNT PROFILE -->
+      <div id="tab-account" class="hidden flex-1 overflow-y-auto pb-24">
+        <div class="coral-grad pt-5 pb-14 px-4 text-white">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-3">
+              <div class="w-14 h-14 rounded-full bg-white/20 border-2 border-white flex items-center justify-center text-2xl font-black">
+                👤
+              </div>
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <span id="acc-username" class="text-base font-black">MEMBERNNG1COIC</span>
+                  <span class="px-2 py-0.5 rounded-full bg-slate-200 text-slate-800 text-[10px] font-black">VIP0</span>
+                </div>
+                <div onclick="copyUid()" class="cursor-pointer inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-amber-400 text-slate-950 text-[11px] font-extrabold mt-1">
+                  <span>UID | <span id="acc-uid">1641051</span></span>
+                  <span>📋</span>
+                </div>
+                <div class="text-[10px] text-white/85 mt-1">Last login: <span id="acc-last-login">Today</span></div>
+              </div>
+            </div>
+            <button type="button" onclick="openAdminGate()" class="px-2.5 py-1.5 rounded-xl bg-slate-900 text-amber-300 text-[10px] font-black shadow">
+              🛡️ Admin
+            </button>
+          </div>
+        </div>
+
+        <div class="px-3.5 -mt-10 space-y-3">
+          <!-- Total Balance Card -->
+          <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-xs font-semibold text-slate-500">Total balance</div>
+                <div class="flex items-center gap-2 mt-0.5">
+                  <span class="text-xl font-black text-slate-900 tabular-nums">₹<span id="acc-balance">100.00</span></span>
+                  <button type="button" onclick="refreshWalletSpin(this)" class="text-slate-400 text-sm">↻</button>
+                </div>
+              </div>
+              <button type="button" onclick="openDepositScreen()" class="btn-coral px-4 py-2 rounded-full text-xs font-extrabold text-white">
+                Enter wallet
+              </button>
+            </div>
+
+            <div class="grid grid-cols-4 gap-2 mt-4 pt-3 border-t border-slate-100 text-center text-[11px] font-bold text-slate-700">
+              <button type="button" onclick="openDepositScreen()" class="flex flex-col items-center gap-1">
+                <span class="w-9 h-9 rounded-xl bg-rose-50 flex items-center justify-center text-lg">👛</span>
+                <span>ARWallet</span>
+              </button>
+              <button type="button" onclick="openDepositScreen()" class="flex flex-col items-center gap-1">
+                <span class="w-9 h-9 rounded-xl bg-amber-50 flex items-center justify-center text-lg">💳</span>
+                <span>Deposit</span>
+              </button>
+              <button type="button" onclick="openWithdrawScreen()" class="flex flex-col items-center gap-1">
+                <span class="w-9 h-9 rounded-xl bg-sky-50 flex items-center justify-center text-lg">🏧</span>
+                <span>Withdraw</span>
+              </button>
+              <button type="button" onclick="notify('VIP Level 0 • Play games to upgrade VIP!', 'info')" class="flex flex-col items-center gap-1">
+                <span class="w-9 h-9 rounded-xl bg-emerald-50 flex items-center justify-center text-lg">💎</span>
+                <span>VIP</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Safe Vault Card -->
+          <div onclick="openSafeModal()" class="cursor-pointer bg-white rounded-2xl p-3.5 shadow-2xs border border-slate-100 flex items-center gap-3">
+            <div class="w-11 h-11 rounded-xl bg-amber-400 text-white flex items-center justify-center text-xl font-black shrink-0">
+              🔐
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-extrabold text-slate-900">Safe</span>
+                <span class="px-2.5 py-0.5 rounded-full bg-amber-400 text-white text-xs font-black">₹<span id="acc-safe-bal">0.00</span> ›</span>
+              </div>
+              <p class="text-[10px] text-slate-500 mt-0.5 leading-snug">
+                The daily interest rate is 0.1%, and the income is calculated once every 1 minutes.
+              </p>
+            </div>
+          </div>
+
+          <!-- 4 History Tiles -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div onclick="openHistoryModal('game')" class="cursor-pointer bg-white rounded-2xl p-3 border border-slate-100 flex items-center gap-2.5">
+              <span class="w-9 h-9 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center text-lg">📄</span>
+              <div><div class="text-xs font-extrabold text-slate-900">Game History</div><div class="text-[10px] text-slate-400">My game history</div></div>
+            </div>
+            <div onclick="openHistoryModal('tx')" class="cursor-pointer bg-white rounded-2xl p-3 border border-slate-100 flex items-center gap-2.5">
+              <span class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center text-lg">🔁</span>
+              <div><div class="text-xs font-extrabold text-slate-900">Transaction</div><div class="text-[10px] text-slate-400">My transaction history</div></div>
+            </div>
+            <div onclick="openHistoryModal('deposit')" class="cursor-pointer bg-white rounded-2xl p-3 border border-slate-100 flex items-center gap-2.5">
+              <span class="w-9 h-9 rounded-xl bg-rose-50 text-rose-500 flex items-center justify-center text-lg">📥</span>
+              <div><div class="text-xs font-extrabold text-slate-900">Deposit</div><div class="text-[10px] text-slate-400">My deposit history</div></div>
+            </div>
+            <div onclick="openHistoryModal('withdraw')" class="cursor-pointer bg-white rounded-2xl p-3 border border-slate-100 flex items-center gap-2.5">
+              <span class="w-9 h-9 rounded-xl bg-amber-50 text-amber-500 flex items-center justify-center text-lg">📤</span>
+              <div><div class="text-xs font-extrabold text-slate-900">Withdraw</div><div class="text-[10px] text-slate-400">My withdraw history</div></div>
+            </div>
+          </div>
+
+          <!-- Menu List -->
+          <div class="bg-white rounded-2xl divide-y divide-slate-100 border border-slate-100 text-xs font-bold text-slate-800">
+            <div onclick="notify('No new system notifications', 'info')" class="p-3.5 flex items-center justify-between cursor-pointer">
+              <span>✉️ Notification</span><span class="text-slate-400">›</span>
+            </div>
+            <div onclick="claimDailyBonus()" class="p-3.5 flex items-center justify-between cursor-pointer">
+              <span>🎁 Gifts</span><span class="text-slate-400">›</span>
+            </div>
+            <div onclick="notify('You have 1 active Top-Up Coupon!', 'info')" class="p-3.5 flex items-center justify-between cursor-pointer">
+              <span>🎟️ My Top-Up Coupons</span><span class="text-slate-400">›</span>
+            </div>
+            <div onclick="openHistoryModal('game')" class="p-3.5 flex items-center justify-between cursor-pointer">
+              <span>📊 Game statistics</span><span class="text-slate-400">›</span>
+            </div>
+            <div class="p-3.5 flex items-center justify-between">
+              <span>🌐 Language</span><span class="text-slate-500 font-semibold">English ›</span>
+            </div>
+          </div>
+
+          <!-- Service Center Grid -->
+          <div class="bg-white rounded-2xl p-3.5 border border-slate-100 space-y-3">
+            <div class="text-xs font-extrabold text-slate-900">Service center</div>
+            <div class="grid grid-cols-3 gap-3 text-center text-[11px] font-semibold text-slate-600">
+              <button type="button" onclick="notify('Account verified & active', 'info')" class="flex flex-col items-center gap-1">
+                <span class="text-xl text-[#ff5442]">⚙️</span><span>Settings</span>
+              </button>
+              <button type="button" onclick="openSupportModal()" class="flex flex-col items-center gap-1">
+                <span class="text-xl text-[#ff5442]">📝</span><span>Feedback</span>
+              </button>
+              <button type="button" onclick="openSupportModal()" class="flex flex-col items-center gap-1">
+                <span class="text-xl text-[#ff5442]">📢</span><span>Announcement</span>
+              </button>
+              <button type="button" onclick="openSupportModal()" class="flex flex-col items-center gap-1">
+                <span class="text-xl text-[#ff5442]">🎧</span><span>Customer Service</span>
+              </button>
+              <button type="button" onclick="openHowToPlay()" class="flex flex-col items-center gap-1">
+                <span class="text-xl text-[#ff5442]">📖</span><span>Beginner's Guide</span>
+              </button>
+              <button type="button" onclick="openSupportModal()" class="flex flex-col items-center gap-1">
+                <span class="text-xl text-[#ff5442]">ℹ️</span><span>About us</span>
+              </button>
+            </div>
+          </div>
+
+          <button type="button" onclick="logoutAccount()" class="w-full py-3 rounded-full border border-[#ff5442] text-[#ff5442] text-sm font-extrabold bg-white">
+            ⏻ Log out
+          </button>
+        </div>
+      </div>
+
+      <!-- BOTTOM NAVIGATION BAR -->
+      <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white border-t border-slate-200 z-30 grid grid-cols-5 items-center py-1.5 px-1">
+        <button type="button" onclick="switchLobbyTab('home')" id="nav-home" class="flex flex-col items-center justify-center py-1 text-[#ff5442]">
+          <span class="text-lg leading-none">🏠</span>
+          <span class="text-[10px] font-extrabold mt-1">Home</span>
+        </button>
+        <button type="button" onclick="switchLobbyTab('activity')" id="nav-activity" class="flex flex-col items-center justify-center py-1 text-slate-400">
+          <span class="text-lg leading-none">🛍️</span>
+          <span class="text-[10px] font-bold mt-1">Activity</span>
+        </button>
+        <button type="button" onclick="openSpinModal()" class="flex flex-col items-center justify-center -mt-5">
+          <div class="w-12 h-12 rounded-full coral-grad border-2 border-white flex items-center justify-center text-xl text-white shadow-lg">
+            🎡
+          </div>
+          <span class="text-[9px] font-extrabold text-[#ff5442] mt-0.5">Get ₹500</span>
+        </button>
+        <button type="button" onclick="switchLobbyTab('promo')" id="nav-promo" class="flex flex-col items-center justify-center py-1 text-slate-400">
+          <span class="text-lg leading-none">💎</span>
+          <span class="text-[10px] font-bold mt-1">Promotion</span>
+        </button>
+        <button type="button" onclick="switchLobbyTab('account')" id="nav-account" class="flex flex-col items-center justify-center py-1 text-slate-400">
+          <span class="text-lg leading-none">😊</span>
+          <span class="text-[10px] font-bold mt-1">Account</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 3: DEPOSIT SCREEN + ADMIN QR CODE & 12-DIGIT UTR CHECKOUT      -->
+    <!-- ===================================================================== -->
+    <div id="deposit-screen" class="hidden flex-1 flex flex-col min-h-dvh bg-[#f7f8ff] pb-24">
+      <div class="px-3.5 py-3 bg-white border-b border-slate-100 flex items-center justify-between sticky top-0 z-20">
+        <button type="button" onclick="backToLobby()" class="text-xl font-black text-slate-700 px-2">‹</button>
+        <span class="text-base font-extrabold text-slate-900">Deposit</span>
+        <button type="button" onclick="openHistoryModal('deposit')" class="text-xs font-bold text-slate-600">Deposit history</button>
+      </div>
+
+      <div class="p-3.5 space-y-3.5">
+        <div class="coral-grad rounded-2xl p-4 text-white shadow-md">
+          <div class="text-xs font-bold text-white/90">👛 Balance</div>
+          <div class="flex items-center gap-2 mt-1">
+            <span class="text-2xl font-black tabular-nums">₹<span id="dep-screen-bal">100.00</span></span>
+            <button type="button" onclick="refreshWalletSpin(this)" class="text-white/90 text-base">↻</button>
+          </div>
+          <div class="text-right text-xs tracking-widest text-white/70 mt-3">**** &nbsp; ****</div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="selectDepositMethod('UPI-QR', this)" class="dep-method-btn rounded-xl p-2.5 coral-grad text-white flex flex-col items-center justify-center gap-1 shadow-2xs">
+            <span class="text-xl">📱</span>
+            <span class="text-[11px] font-extrabold">UPI-QR</span>
+          </button>
+          <button type="button" onclick="selectDepositMethod('UPI x QR', this)" class="dep-method-btn rounded-xl p-2.5 bg-white text-slate-700 border border-slate-100 flex flex-col items-center justify-center gap-1">
+            <span class="text-xl">📲</span>
+            <span class="text-[11px] font-bold">UPI x QR</span>
+          </button>
+          <button type="button" onclick="selectDepositMethod('E-Wallet', this)" class="dep-method-btn rounded-xl p-2.5 bg-white text-slate-700 border border-slate-100 flex flex-col items-center justify-center gap-1">
+            <span class="text-xl">👛</span>
+            <span class="text-[11px] font-bold">E-Wallet</span>
+          </button>
+          <button type="button" onclick="selectDepositMethod('Paytm x QR', this)" class="dep-method-btn rounded-xl p-2.5 bg-white text-slate-700 border border-slate-100 flex flex-col items-center justify-center gap-1">
+            <span class="text-xl">💠</span>
+            <span class="text-[11px] font-bold">Paytm x QR</span>
+          </button>
+          <button type="button" onclick="selectDepositMethod('USDT-TRC20', this)" class="dep-method-btn rounded-xl p-2.5 bg-white text-slate-700 border border-slate-100 flex flex-col items-center justify-center gap-1">
+            <span class="text-xl">₮</span>
+            <span class="text-[11px] font-bold">USDT-TRC20</span>
+          </button>
+          <button type="button" onclick="selectDepositMethod('ARPay', this)" class="dep-method-btn rounded-xl p-2.5 bg-white text-slate-700 border border-slate-100 flex flex-col items-center justify-center gap-1">
+            <span class="text-xl">🅰️</span>
+            <span class="text-[11px] font-bold">ARPay</span>
+          </button>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3 border border-slate-100 flex items-center justify-between">
+          <div class="flex items-center gap-2.5">
+            <span class="w-9 h-9 rounded-xl coral-grad text-white flex items-center justify-center text-base">✨</span>
+            <div>
+              <div class="text-[10px] text-slate-400 font-bold">Deposit channel</div>
+              <div class="text-xs font-extrabold text-slate-900">Smart pick</div>
+            </div>
+          </div>
+          <span class="px-2.5 py-1 rounded-full bg-rose-50 text-[#ff5442] text-[10px] font-extrabold">✓ Auto-assigned</span>
+        </div>
+
+        <div class="bg-white rounded-2xl p-3.5 border border-slate-100 space-y-3">
+          <div class="text-sm font-extrabold text-slate-900">💰 Deposit amount</div>
+          <div class="grid grid-cols-3 gap-2 text-xs font-extrabold">
+            <button type="button" onclick="setDepAmount(100)" class="py-2 rounded-lg border border-slate-200 text-[#ff5442]">₹ 100</button>
+            <button type="button" onclick="setDepAmount(500)" class="py-2 rounded-lg border border-slate-200 text-[#ff5442]">₹ 500</button>
+            <button type="button" onclick="setDepAmount(1000)" class="py-2 rounded-lg border border-slate-200 text-[#ff5442]">₹ 1K</button>
+            <button type="button" onclick="setDepAmount(5000)" class="py-2 rounded-lg border border-slate-200 text-[#ff5442]">₹ 5K</button>
+            <button type="button" onclick="setDepAmount(10000)" class="py-2 rounded-lg border border-slate-200 text-[#ff5442]">₹ 10K</button>
+            <button type="button" onclick="setDepAmount(50000)" class="py-2 rounded-lg border border-slate-200 text-[#ff5442]">₹ 50K</button>
+          </div>
+          <div class="flex items-center rounded-full bg-[#f7f8ff] border border-slate-200 px-3.5 py-2.5">
+            <span class="text-base font-black text-[#ff5442] pr-2">₹</span>
+            <input type="number" id="dep-amount-input" value="500" placeholder="Please enter the amount" class="w-full bg-transparent text-sm font-extrabold text-slate-900 focus:outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] bg-white border-t border-slate-200 p-3 flex items-center justify-between z-30">
+        <div class="text-[11px]">
+          <div class="text-slate-500">Recharge Method · <b id="dep-chosen-method" class="text-slate-900">UPI-QR</b></div>
+          <div class="text-[#ff5442] font-bold">Channel · Smart pick</div>
+        </div>
+        <button type="button" onclick="openQrCheckoutModal()" class="btn-coral px-8 py-2.5 rounded-full text-sm font-extrabold text-white">
+          Deposit
+        </button>
+      </div>
+    </div>
+
+    <!-- QR CHECKOUT + 12-DIGIT UTR MODAL -->
+    <div id="qr-checkout-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+      <div class="w-full max-w-[360px] rounded-3xl bg-white text-slate-900 p-5 space-y-3.5 text-center shadow-2xl">
+        <div class="flex items-center justify-between">
+          <span class="text-sm font-black text-[#ff5442]">Scan & Pay ₹<span id="qr-pay-amt">500</span></span>
+          <button type="button" onclick="closeModal('qr-checkout-modal')" class="text-slate-400 font-bold">✕</button>
+        </div>
+        <div class="p-3 rounded-2xl bg-[#f7f8ff] border border-slate-200">
+          <img id="checkout-qr-img" src="" class="w-44 h-44 mx-auto rounded-xl object-contain bg-white p-1 border border-slate-200" />
+          <div class="mt-2 flex items-center justify-center gap-2 text-xs">
+            <span class="font-mono font-black text-slate-800" id="checkout-upi-text">babaplay@upi</span>
+            <button type="button" onclick="copyCheckoutUpi()" class="px-2 py-0.5 rounded bg-rose-100 text-[#ff5442] font-extrabold text-[10px]">Copy</button>
+          </div>
+        </div>
+        <div class="text-left">
+          <label class="block text-[11px] font-extrabold text-slate-700 mb-1">Enter 12-Digit UTR / Ref Number</label>
+          <input type="text" id="deposit-utr-input" maxlength="12" inputmode="numeric" placeholder="e.g. 433819284712" class="w-full rounded-xl bg-[#f7f8ff] border border-slate-300 px-3.5 py-2.5 text-center font-mono text-sm font-black tracking-widest focus:border-[#ff5442] focus:outline-none" />
+        </div>
+        <button type="button" onclick="submitDepositUtr()" class="btn-coral w-full py-3 rounded-full text-sm font-extrabold text-white">
+          Submit UTR for Approval
+        </button>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 4: WITHDRAW SCREEN + FREE-TEXT BANK ACCOUNT BINDING            -->
+    <!-- ===================================================================== -->
+    <div id="withdraw-screen" class="hidden flex-1 flex flex-col min-h-dvh bg-[#f7f8ff] pb-10">
+      <div class="px-3.5 py-3 bg-white border-b border-slate-100 flex items-center justify-between sticky top-0 z-20">
+        <button type="button" onclick="backToLobby()" class="text-xl font-black text-slate-700 px-2">‹</button>
+        <span class="text-base font-extrabold text-slate-900">Withdraw</span>
+        <button type="button" onclick="openHistoryModal('withdraw')" class="text-xs font-bold text-slate-600">Withdrawal history</button>
+      </div>
+
+      <div class="p-3.5 space-y-3.5">
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="selectWithdrawChannel('BANK')" id="wd-ch-bank" class="py-3 rounded-xl coral-grad text-white font-extrabold text-xs shadow">
+            💳 BANK CARD
+          </button>
+          <button type="button" onclick="selectWithdrawChannel('USDT')" id="wd-ch-usdt" class="py-3 rounded-xl bg-white text-slate-700 border border-slate-200 font-extrabold text-xs">
+            ₮ USDT
+          </button>
+        </div>
+
+        <div onclick="openBankBindScreen()" id="wd-bank-card" class="cursor-pointer bg-white rounded-2xl p-4 border border-dashed border-slate-300 text-center space-y-1.5">
+          <div class="w-10 h-10 mx-auto rounded-xl bg-slate-100 flex items-center justify-center text-xl text-slate-500">+</div>
+          <div id="wd-bank-summary" class="text-xs font-bold text-slate-600">Add a bank account number</div>
+        </div>
+        <div id="wd-bank-warn" class="text-center text-[11px] font-semibold text-rose-500">
+          Need to add beneficiary information to be able to withdraw money
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-100 space-y-3">
+          <div class="flex items-center rounded-full bg-[#f7f8ff] border border-slate-200 px-3.5 py-2.5">
+            <span class="text-base font-black text-[#ff5442] pr-2">₹</span>
+            <input type="number" id="wd-amount-input" placeholder="Please enter the amount" oninput="updateWithdrawPreview()" class="w-full bg-transparent text-sm font-extrabold text-slate-900 focus:outline-none" />
+          </div>
+
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-500">Withdrawable balance <b class="text-amber-500">₹<span id="wd-screen-bal">100.00</span></b></span>
+            <button type="button" onclick="setMaxWithdraw()" class="px-3 py-0.5 rounded border border-[#ff5442] text-[#ff5442] font-bold text-[11px]">All</button>
+          </div>
+
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-500">Withdrawal amount received</span>
+            <span class="font-black text-amber-500">₹<span id="wd-received-amt">0.00</span></span>
+          </div>
+
+          <button type="button" onclick="submitWithdrawRequest()" class="btn-coral w-full py-3 rounded-full text-sm font-extrabold text-white">
+            Withdraw
+          </button>
+
+          <ul class="text-[11px] text-slate-500 space-y-1.5 pt-2 border-t border-slate-100">
+            <li>◆ Need to bet <span class="text-[#ff5442] font-bold">₹0.00</span> to be able to withdraw</li>
+            <li>◆ Withdraw time <span class="text-[#ff5442] font-bold">00:00-23:55</span></li>
+            <li>◆ Inday Remaining Withdrawal Times <span class="text-[#ff5442] font-bold">3</span></li>
+            <li>◆ Withdrawal amount range <span class="text-[#ff5442] font-bold">₹110.00-₹10,000,000.00</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 5: ADD A BANK ACCOUNT NUMBER (FREE-TEXT BANK NAME INPUT)       -->
+    <!-- ===================================================================== -->
+    <div id="bank-bind-screen" class="hidden flex-1 flex flex-col min-h-dvh bg-[#f7f8ff] pb-10">
+      <div class="px-3.5 py-3 bg-white border-b border-slate-100 flex items-center justify-between sticky top-0 z-20">
+        <button type="button" onclick="openWithdrawScreen()" class="text-xl font-black text-slate-700 px-2">‹</button>
+        <span class="text-base font-extrabold text-slate-900">Add a bank account number</span>
+        <span class="w-6"></span>
+      </div>
+
+      <div class="p-4 space-y-3.5">
+        <div class="rounded-full bg-rose-50 border border-rose-200 px-3.5 py-2 text-[11px] font-semibold text-rose-600">
+          ⓘ To ensure the safety of your funds, please bind your bank account
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold text-slate-800 mb-1">🏛️ Bank name</label>
+          <input type="text" id="bind-bank-name" placeholder="Please enter your bank name (e.g. SBI, HDFC, PNB)" class="w-full rounded-xl bg-white border border-slate-200 px-3.5 py-3 text-sm font-semibold text-slate-900 focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold text-slate-800 mb-1">👤 Full recipient's name</label>
+          <input type="text" id="bind-holder-name" placeholder="Please enter the recipient's name" class="w-full rounded-xl bg-white border border-slate-200 px-3.5 py-3 text-sm font-semibold text-slate-900 focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold text-slate-800 mb-1">💳 Bank account number</label>
+          <input type="text" id="bind-acc-num" placeholder="Please enter your bank account number" class="w-full rounded-xl bg-white border border-slate-200 px-3.5 py-3 text-sm font-semibold text-slate-900 focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold text-slate-800 mb-1">📱 Phone number</label>
+          <input type="tel" id="bind-phone" maxlength="10" placeholder="Please enter your phone number" class="w-full rounded-xl bg-white border border-slate-200 px-3.5 py-3 text-sm font-semibold text-slate-900 focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-extrabold text-slate-800 mb-1">🔑 IFSC code</label>
+          <input type="text" id="bind-ifsc" placeholder="Please enter IFSC code" class="w-full rounded-xl bg-white border border-slate-200 px-3.5 py-3 text-sm font-semibold text-slate-900 uppercase focus:outline-none" />
+        </div>
+
+        <button type="button" onclick="saveBankBinding()" class="btn-coral w-full py-3.5 rounded-full text-sm font-extrabold text-white mt-2">
+          Save
+        </button>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 6: WINGO LOTTERY GAME                                          -->
+    <!-- ===================================================================== -->
+    <div id="wingo-screen" class="hidden flex-1 flex flex-col min-h-dvh bg-[#f7f8ff] relative">
+      <div class="coral-grad pt-2 pb-4 px-3 text-white rounded-b-3xl">
+        <div class="flex items-center justify-between py-1">
+          <button type="button" onclick="backToLobby()" class="w-8 h-8 rounded-full bg-white/20 text-white flex items-center justify-center font-black text-lg">‹</button>
+          <span class="font-logo text-xl font-black">Baba Play • WinGo</span>
+          <button type="button" onclick="toggleSound()" id="wingo-sound-btn" class="w-8 h-8 rounded-full bg-white/20 text-white flex items-center justify-center text-xs">🔊</button>
+        </div>
+
+        <div class="mt-2 rounded-2xl bg-white p-3.5 text-slate-900 shadow-md text-center">
+          <div class="text-2xl font-black tabular-nums">₹<span id="wingo-wallet-bal">100.00</span></div>
+          <div class="text-xs font-bold text-slate-500 mt-0.5">💳 Wallet balance</div>
+          <div class="grid grid-cols-2 gap-3 mt-3">
+            <button type="button" onclick="openWithdrawScreen()" class="py-2 rounded-full bg-rose-500 text-xs font-extrabold text-white">Withdraw</button>
+            <button type="button" onclick="openDepositScreen()" class="py-2 rounded-full bg-emerald-500 text-xs font-extrabold text-white">Deposit</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex-1 px-3 -mt-2 pb-10 space-y-3 overflow-y-auto">
+        <div class="grid grid-cols-4 rounded-2xl bg-white p-1 shadow-2xs border border-slate-100">
+          <button type="button" onclick="switchWingoMode('30s')" id="wmode-30s" class="rounded-xl py-2 coral-grad text-white text-[11px] font-extrabold">WinGo<br>30sec</button>
+          <button type="button" onclick="switchWingoMode('1m')" id="wmode-1m" class="rounded-xl py-2 text-slate-500 text-[11px] font-bold">WinGo<br>1 Min</button>
+          <button type="button" onclick="switchWingoMode('3m')" id="wmode-3m" class="rounded-xl py-2 text-slate-500 text-[11px] font-bold">WinGo<br>3 Min</button>
+          <button type="button" onclick="switchWingoMode('5m')" id="wmode-5m" class="rounded-xl py-2 text-slate-500 text-[11px] font-bold">WinGo<br>5 Min</button>
+        </div>
+
+        <div class="wingo-ticket p-3.5 grid grid-cols-2 items-center text-white">
+          <div class="pr-2 border-r border-dashed border-white/60 space-y-1.5">
+            <button type="button" onclick="openHowToPlay()" class="w-full py-1 rounded-full border border-white text-[10px] font-extrabold">📄 How To Play</button>
+            <div id="wingo-ticket-mode-title" class="text-xs font-extrabold">WinGo 30sec</div>
+            <div id="wingo-ticket-last5" class="flex items-center gap-1"></div>
+          </div>
+          <div class="pl-2 text-right flex flex-col items-end gap-1.5">
+            <div class="text-xs font-extrabold">Time remaining</div>
+            <div class="flex items-center gap-1">
+              <span id="fd-m1" class="flip-digit">0</span>
+              <span id="fd-m2" class="flip-digit">0</span>
+              <span class="font-black text-base">:</span>
+              <span id="fd-s1" class="flip-digit">2</span>
+              <span id="fd-s2" class="flip-digit">5</span>
+            </div>
+            <div id="wingo-period-id" class="font-mono text-[10px] font-black">20261203100051567</div>
+          </div>
+        </div>
+
+        <div class="relative rounded-2xl bg-white p-3 border border-slate-100 shadow-2xs space-y-3">
+          <div id="wingo-countdown-overlay" class="hidden absolute inset-0 z-20 rounded-2xl bg-slate-900/80 flex items-center justify-center gap-3">
+            <div id="wingo-big-d1" class="w-20 h-28 rounded-2xl bg-white flex items-center justify-center font-logo text-6xl font-black text-[#ff5442]">0</div>
+            <div id="wingo-big-d2" class="w-20 h-28 rounded-2xl bg-white flex items-center justify-center font-logo text-6xl font-black text-[#ff5442]">5</div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="openBetSlip('color', 'Green', '#10b981')" class="py-2.5 rounded-xl bg-emerald-500 text-sm font-extrabold text-white">Green</button>
+            <button type="button" onclick="openBetSlip('color', 'Violet', '#9333ea')" class="py-2.5 rounded-xl bg-purple-600 text-sm font-extrabold text-white">Violet</button>
+            <button type="button" onclick="openBetSlip('color', 'Red', '#ef4444')" class="py-2.5 rounded-xl bg-rose-500 text-sm font-extrabold text-white">Red</button>
+          </div>
+
+          <div class="grid grid-cols-5 gap-2.5 p-2.5 rounded-xl bg-[#f7f8ff]">
+            <button type="button" id="wball-0" onclick="openBetSlip('number', '0', '#9333ea')" class="wingo-ball ball-zero"><span class="wingo-ball-core">0</span></button>
+            <button type="button" id="wball-1" onclick="openBetSlip('number', '1', '#10b981')" class="wingo-ball ball-green"><span class="wingo-ball-core">1</span></button>
+            <button type="button" id="wball-2" onclick="openBetSlip('number', '2', '#ef4444')" class="wingo-ball ball-red"><span class="wingo-ball-core">2</span></button>
+            <button type="button" id="wball-3" onclick="openBetSlip('number', '3', '#10b981')" class="wingo-ball ball-green"><span class="wingo-ball-core">3</span></button>
+            <button type="button" id="wball-4" onclick="openBetSlip('number', '4', '#ef4444')" class="wingo-ball ball-red"><span class="wingo-ball-core">4</span></button>
+            <button type="button" id="wball-5" onclick="openBetSlip('number', '5', '#9333ea')" class="wingo-ball ball-five"><span class="wingo-ball-core">5</span></button>
+            <button type="button" id="wball-6" onclick="openBetSlip('number', '6', '#ef4444')" class="wingo-ball ball-red"><span class="wingo-ball-core">6</span></button>
+            <button type="button" id="wball-7" onclick="openBetSlip('number', '7', '#10b981')" class="wingo-ball ball-green"><span class="wingo-ball-core">7</span></button>
+            <button type="button" id="wball-8" onclick="openBetSlip('number', '8', '#ef4444')" class="wingo-ball ball-red"><span class="wingo-ball-core">8</span></button>
+            <button type="button" id="wball-9" onclick="openBetSlip('number', '9', '#10b981')" class="wingo-ball ball-green"><span class="wingo-ball-core">9</span></button>
+          </div>
+
+          <div class="grid grid-cols-2 rounded-full overflow-hidden font-extrabold text-sm">
+            <button type="button" onclick="openBetSlip('size', 'Big', '#f59e0b')" class="py-2.5 bg-amber-400 text-white">Big</button>
+            <button type="button" onclick="openBetSlip('size', 'Small', '#60a5fa')" class="py-2.5 bg-sky-400 text-white">Small</button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="switchWingoSubTab('game')" id="wsub-game" class="py-2.5 rounded-xl coral-grad text-xs font-extrabold text-white">Game history</button>
+          <button type="button" onclick="switchWingoSubTab('my')" id="wsub-my" class="py-2.5 rounded-xl bg-white text-xs font-bold text-slate-600">My history</button>
+        </div>
+
+        <div id="wingo-panel-game" class="rounded-2xl bg-white border border-slate-100 overflow-hidden">
+          <div class="grid grid-cols-4 px-3 py-2.5 coral-grad text-xs font-extrabold text-white">
+            <span>Period</span><span class="text-center">Number</span><span class="text-center">Big Small</span><span class="text-right">Color</span>
+          </div>
+          <div id="wingo-game-history-body" class="divide-y divide-slate-100 text-xs"></div>
+        </div>
+
+        <div id="wingo-panel-my" class="hidden rounded-2xl bg-white border border-slate-100 p-3 text-xs">
+          <div id="wingo-my-history-body"></div>
+        </div>
+      </div>
+
+      <!-- Bottom Bet Slip Drawer -->
+      <div id="wingo-betslip-backdrop" onclick="closeBetSlip()" class="hidden fixed inset-0 z-40 bg-black/60"></div>
+      <div id="wingo-betslip-drawer" class="hidden fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[430px] z-50 rounded-t-3xl bg-white shadow-2xl overflow-hidden">
+        <div id="bs-header" class="betslip-header-chevron pt-3 pb-5 px-5 text-center text-white" style="background-color: #10b981;">
+          <div id="bs-mode-title" class="text-sm font-extrabold">WinGo 30sec</div>
+          <div class="mt-1.5 mx-auto max-w-[260px] py-1 px-4 rounded-lg bg-white text-slate-900 text-xs font-black">
+            Select <span id="bs-select-label">Green</span>
+          </div>
+        </div>
+        <div class="p-4 space-y-3.5 text-slate-800">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold">Amount</span>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="setSlipAmount(10)" data-samt="10" class="bs-amt-btn px-3 py-1 rounded text-xs font-extrabold bg-emerald-500 text-white">10</button>
+              <button type="button" onclick="setSlipAmount(100)" data-samt="100" class="bs-amt-btn px-3 py-1 rounded text-xs font-extrabold bg-slate-100">100</button>
+              <button type="button" onclick="setSlipAmount(500)" data-samt="500" class="bs-amt-btn px-3 py-1 rounded text-xs font-extrabold bg-slate-100">500</button>
+              <button type="button" onclick="setSlipAmount(1000)" data-samt="1000" class="bs-amt-btn px-3 py-1 rounded text-xs font-extrabold bg-slate-100">1000</button>
+            </div>
+          </div>
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold">Quantity</span>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="stepSlipQty(-1)" class="w-7 h-7 rounded bg-slate-200 font-black">-</button>
+              <input type="number" id="bs-qty-input" value="1" min="1" onchange="onSlipQtyInput(this.value)" class="w-14 h-7 rounded border border-slate-200 text-center text-xs font-black" />
+              <button type="button" onclick="stepSlipQty(1)" class="w-7 h-7 rounded bg-slate-200 font-black">+</button>
+            </div>
+          </div>
+        </div>
+        <div class="grid grid-cols-3 text-xs font-extrabold">
+          <button type="button" onclick="closeBetSlip()" class="py-3.5 bg-slate-200 text-slate-700">Cancel</button>
+          <button type="button" id="bs-confirm-btn" onclick="confirmWingoBet()" class="col-span-2 py-3.5 bg-emerald-500 text-white">
+            Total Amount ₹<span id="bs-total-text">10.00</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 7: SPRIBE-STYLE AVIATOR CRASH GAME (PRE-ROUND + SOUND)         -->
+    <!-- ===================================================================== -->
+    <div id="aviator-screen" class="hidden flex-1 flex flex-col min-h-dvh bg-[#090a0d] text-white">
+      <div class="px-3 py-2 bg-[#12141a] flex items-center justify-between border-b border-white/5">
+        <button type="button" onclick="backToLobby()" class="text-xs font-extrabold text-slate-200 px-3 py-1.5 rounded-full bg-white/10">‹ Lobby</button>
+        <div onclick="openDepositScreen()" class="cursor-pointer flex items-center gap-1.5 bg-[#191d26] border border-amber-400/30 px-3 py-1 rounded-full">
+          <span class="text-amber-400 text-xs">🪙</span>
+          <span class="text-xs font-black tabular-nums">₹<span id="av-top-bal">100.00</span></span>
+          <span class="text-xs font-black text-amber-400">+</span>
+        </div>
+        <button type="button" onclick="toggleSound()" id="av-sound-btn" class="text-sm px-2.5 py-1 rounded-full bg-white/10">🔊</button>
+      </div>
+
+      <div class="px-3 py-1.5 bg-[#14161d] flex items-center justify-between">
+        <span class="font-logo italic text-xl font-black text-[#ff2a4b] tracking-tight">Aviator</span>
+        <div class="text-xs font-extrabold text-emerald-400"><span id="av-green-bal">100</span> <span class="text-slate-400">INR</span></div>
+      </div>
+
+      <div id="av-history-strip" class="px-2 py-1.5 bg-[#0d0e12] flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[10px] font-black"></div>
+
+      <div class="mx-2 mt-1 rounded-2xl bg-[radial-gradient(circle_at_20%_80%,#281118_0%,#0e1015_65%,#08090c_100%)] border border-white/10 relative h-52 overflow-hidden flex items-center justify-center shadow-inner">
+        <canvas id="aviator-canvas" class="absolute inset-0 w-full h-full"></canvas>
+
+        <div id="av-waiting-box" class="relative z-10 text-center space-y-2 px-6">
+          <div class="w-12 h-12 mx-auto rounded-full border-4 border-[#ff2a4b] flex items-center justify-center text-2xl av-prop-spin shadow-[0_0_20px_rgba(255,42,75,0.4)]">
+            ⚙️
+          </div>
+          <div class="text-xs font-black uppercase tracking-widest text-white">WAITING FOR NEXT ROUND</div>
+          <div class="w-44 h-2 mx-auto rounded-full bg-white/10 overflow-hidden">
+            <div id="av-wait-bar" class="h-full bg-gradient-to-r from-[#ff2a4b] to-amber-400 transition-all duration-100" style="width: 100%;"></div>
+          </div>
+        </div>
+
+        <div id="av-live-mult-box" class="hidden relative z-10 text-center">
+          <div id="av-flew-away-lbl" class="hidden text-sm font-black uppercase text-[#ff2a4b] tracking-widest mb-1">FLEW AWAY!</div>
+          <div id="av-mult-text" class="font-logo text-5xl font-black tracking-tight tabular-nums text-white drop-shadow-[0_4px_20px_rgba(0,0,0,0.9)]">1.00x</div>
+        </div>
+      </div>
+
+      <div class="p-2 space-y-2">
+        <div class="rounded-2xl bg-[#14161d] border border-white/10 p-2.5 space-y-2 shadow-lg">
+          <div class="grid grid-cols-2 gap-2 items-center">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between bg-[#090a0d] rounded-full px-2.5 py-1 border border-white/10">
+                <button type="button" onclick="adjustAvBet(1, -10)" class="text-slate-400 font-black">−</button>
+                <input type="number" id="av-bet-inp-1" value="10" class="w-16 bg-transparent text-center text-xs font-black text-white focus:outline-none" />
+                <button type="button" onclick="adjustAvBet(1, 10)" class="text-slate-400 font-black">+</button>
+              </div>
+              <div class="grid grid-cols-4 gap-1 text-[10px] font-bold">
+                <button type="button" onclick="setAvBet(1, 10)" class="py-1 rounded-lg bg-[#1e212b]">10</button>
+                <button type="button" onclick="setAvBet(1, 100)" class="py-1 rounded-lg bg-[#1e212b]">100</button>
+                <button type="button" onclick="setAvBet(1, 500)" class="py-1 rounded-lg bg-[#1e212b]">500</button>
+                <button type="button" onclick="setAvBet(1, 1000)" class="py-1 rounded-lg bg-[#1e212b]">1K</button>
+              </div>
+            </div>
+            <button type="button" id="av-action-btn-1" onclick="handleAvAction(1)" class="h-full py-3 rounded-2xl bg-gradient-to-b from-[#34c759] to-[#249e42] text-white font-black text-sm leading-tight shadow-[0_4px_15px_rgba(40,167,69,0.35)]">
+              BET<br><span id="av-btn-amt-1" class="text-xs">10.00 INR</span>
+            </button>
+          </div>
+          <div class="flex items-center justify-between pt-1 border-t border-white/5 text-[11px]">
+            <label class="flex items-center gap-1.5 text-slate-300 font-bold">
+              <input type="checkbox" id="av-autocash-chk-1" class="accent-emerald-500" />
+              <span>Auto Cash Out</span>
+            </label>
+            <input type="number" step="0.1" id="av-autocash-val-1" value="1.5" class="w-16 rounded-full bg-[#090a0d] border border-white/10 px-2 py-0.5 text-center text-xs font-black" />
+          </div>
+        </div>
+
+        <div class="rounded-2xl bg-[#14161d] border border-white/10 p-2.5 space-y-2 shadow-lg">
+          <div class="grid grid-cols-2 gap-2 items-center">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between bg-[#090a0d] rounded-full px-2.5 py-1 border border-white/10">
+                <button type="button" onclick="adjustAvBet(2, -10)" class="text-slate-400 font-black">−</button>
+                <input type="number" id="av-bet-inp-2" value="10" class="w-16 bg-transparent text-center text-xs font-black text-white focus:outline-none" />
+                <button type="button" onclick="adjustAvBet(2, 10)" class="text-slate-400 font-black">+</button>
+              </div>
+              <div class="grid grid-cols-4 gap-1 text-[10px] font-bold">
+                <button type="button" onclick="setAvBet(2, 10)" class="py-1 rounded-lg bg-[#1e212b]">10</button>
+                <button type="button" onclick="setAvBet(2, 100)" class="py-1 rounded-lg bg-[#1e212b]">100</button>
+                <button type="button" onclick="setAvBet(2, 500)" class="py-1 rounded-lg bg-[#1e212b]">500</button>
+                <button type="button" onclick="setAvBet(2, 1000)" class="py-1 rounded-lg bg-[#1e212b]">1K</button>
+              </div>
+            </div>
+            <button type="button" id="av-action-btn-2" onclick="handleAvAction(2)" class="h-full py-3 rounded-2xl bg-gradient-to-b from-[#34c759] to-[#249e42] text-white font-black text-sm leading-tight shadow-[0_4px_15px_rgba(40,167,69,0.35)]">
+              BET<br><span id="av-btn-amt-2" class="text-xs">10.00 INR</span>
+            </button>
+          </div>
+          <div class="flex items-center justify-between pt-1 border-t border-white/5 text-[11px]">
+            <label class="flex items-center gap-1.5 text-slate-300 font-bold">
+              <input type="checkbox" id="av-autocash-chk-2" class="accent-emerald-500" />
+              <span>Auto Cash Out</span>
+            </label>
+            <input type="number" step="0.1" id="av-autocash-val-2" value="2.0" class="w-16 rounded-full bg-[#090a0d] border border-white/10 px-2 py-0.5 text-center text-xs font-black" />
+          </div>
+        </div>
+      </div>
+
+      <div class="px-2 pb-6 flex-1">
+        <div class="rounded-2xl bg-[#14161d] border border-white/10 p-2.5 text-[11px]">
+          <div class="font-extrabold text-slate-400 pb-1.5 border-b border-white/5 flex justify-between">
+            <span>ALL BETS (1499)</span>
+            <span>X / Cash out INR</span>
+          </div>
+          <div id="av-live-feed" class="divide-y divide-white/5 mt-1"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 8: CHICKEN ROAD 2                                              -->
+    <!-- ===================================================================== -->
+    <div id="chicken-screen" class="hidden flex-1 flex flex-col min-h-dvh bg-[#26282b] text-white">
+      <header class="px-3 py-2.5 bg-[#26282b] flex items-center justify-between gap-2 z-30">
+        <button type="button" onclick="backToLobby()" class="px-3 py-1.5 rounded-full bg-[#1a1b1e] border border-[#3c3f45] text-xs font-extrabold">‹ Lobby</button>
+        <div class="font-logo text-lg font-bold">CHICKEN <span class="px-1 rounded bg-orange-500 text-xs">2</span> ROAD</div>
+        <div onclick="openDepositScreen()" class="cursor-pointer bg-[#3a3d42] px-3 py-1 rounded-lg text-xs font-extrabold">
+          <span id="c2r-balance">100</span> ₹
+        </div>
+      </header>
+
+      <div id="road-viewport" class="road-viewport">
+        <div id="road-track" class="road-track">
+          <div class="start-sidewalk">
+            <div class="grass-strip"></div>
+            <div class="stone-tiles"></div>
+            <div class="curb-blocks"></div>
+          </div>
+          <div id="road-lanes-container" class="flex items-stretch h-full"></div>
+          <div id="chicken-actor">
+            <div id="chicken-sprite" class="text-5xl drop-shadow-lg">🐔</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3 bg-[#26282b] border-t border-[#36393e]">
+        <div class="rounded-2xl bg-[#2f3237] p-3 space-y-2.5">
+          <div class="flex items-center justify-between bg-[#3d4046] rounded-xl p-1.5">
+            <button type="button" onclick="setPresetBet(10)" class="px-3 py-1.5 rounded bg-[#52565e] text-xs font-extrabold">MIN</button>
+            <input type="number" id="bet-input" value="40" class="w-24 bg-transparent text-center text-base font-extrabold text-white focus:outline-none" />
+            <button type="button" onclick="setPresetBet(500)" class="px-3 py-1.5 rounded bg-[#52565e] text-xs font-extrabold">MAX</button>
+          </div>
+          <div id="action-idle">
+            <button type="button" onclick="startChickenRound()" class="w-full py-3.5 rounded-xl bg-[#38b756] text-lg font-extrabold text-white">Play</button>
+          </div>
+          <div id="action-active" class="hidden grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="stepNextManhole()" class="py-3 rounded-xl bg-[#38b756] font-black text-sm">GO (<span id="go-next-mult">1.18x</span>)</button>
+            <button type="button" id="btn-cashout" onclick="cashOutChicken()" disabled class="py-3 rounded-xl bg-amber-500 text-slate-950 font-black text-sm">CASH OUT (<span id="cashout-val-label">40</span>)</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- SCREEN 9: 5-SYSTEM MASTER ADMIN PANEL (PIN: 1234)                     -->
+    <!-- ===================================================================== -->
+    <div id="admin-panel-screen" class="hidden flex-1 flex flex-col min-h-dvh bg-[#0a0c12] text-white">
+      <div class="px-3.5 py-3 bg-[#11131a] border-b border-white/10 flex items-center justify-between sticky top-0 z-30">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">🛡️</span>
+          <span class="font-logo text-base font-black text-amber-400">Admin Master Control</span>
+        </div>
+        <button type="button" onclick="backToLobby()" class="px-3 py-1 rounded-full bg-white/10 text-xs font-extrabold text-slate-200">✕ Exit</button>
+      </div>
+
+      <!-- 5 Admin System Tabs -->
+      <div class="p-2 bg-[#0f1118] border-b border-white/5 grid grid-cols-5 gap-1 text-[10px] font-black">
+        <button type="button" onclick="switchAdminTab('users')" id="admtab-users" class="py-2 rounded-lg bg-amber-500 text-slate-950">👥 Users</button>
+        <button type="button" onclick="switchAdminTab('withdraw')" id="admtab-withdraw" class="py-2 rounded-lg bg-slate-800 text-slate-300">🏧 Withdraw</button>
+        <button type="button" onclick="switchAdminTab('deposit')" id="admtab-deposit" class="py-2 rounded-lg bg-slate-800 text-slate-300">💳 Deposit</button>
+        <button type="button" onclick="switchAdminTab('games')" id="admtab-games" class="py-2 rounded-lg bg-slate-800 text-slate-300">🎮 Games</button>
+        <button type="button" onclick="switchAdminTab('cms')" id="admtab-cms" class="py-2 rounded-lg bg-slate-800 text-slate-300">🎧 CMS</button>
+      </div>
+
+      <div class="flex-1 p-3 overflow-y-auto space-y-3">
+        <!-- SYSTEM 1: USERS -->
+        <div id="admin-sec-users" class="space-y-2.5">
+          <input type="text" id="admin-user-search" oninput="renderAdminUsers()" placeholder="🔍 Search user by name, mobile, or UID..." class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-xs text-white focus:outline-none" />
+          <div id="admin-users-list" class="space-y-2"></div>
+        </div>
+
+        <!-- SYSTEM 2: WITHDRAW REQUESTS -->
+        <div id="admin-sec-withdraw" class="hidden space-y-2.5">
+          <div class="text-xs font-extrabold text-amber-400">🏧 Customer Withdrawal Requests (Approve / Success / Pending / Reject)</div>
+          <div id="admin-withdraw-list" class="space-y-2"></div>
+        </div>
+
+        <!-- SYSTEM 3: DEPOSIT QR & UTR APPROVAL -->
+        <div id="admin-sec-deposit" class="hidden space-y-3">
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5 space-y-2.5">
+            <div class="text-xs font-extrabold text-amber-400">📲 Payment QR Code & UPI ID Settings</div>
+            <div class="flex items-center gap-3">
+              <img id="admin-qr-preview" src="" class="w-20 h-20 rounded-xl bg-white p-1 object-contain" />
+              <div class="flex-1 space-y-2">
+                <label class="block text-center py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-black cursor-pointer">
+                  📤 Upload New QR Image
+                  <input type="file" accept="image/*" onchange="handleAdminQrUpload(this)" class="hidden" />
+                </label>
+                <input type="text" id="admin-upi-input" placeholder="Enter UPI ID (e.g. name@upi)" class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-xs text-white" />
+              </div>
+            </div>
+            <button type="button" onclick="saveAdminPaymentConfig()" class="w-full py-2 rounded-xl bg-emerald-500 text-slate-950 text-xs font-black">Save QR & UPI</button>
+          </div>
+
+          <div class="text-xs font-extrabold text-amber-400">📥 Customer UTR Deposit Requests</div>
+          <div id="admin-deposit-list" class="space-y-2"></div>
+        </div>
+
+        <!-- SYSTEM 4: LIVE GAME MONITOR, PREDICTION & CRASH CONTROL -->
+        <div id="admin-sec-games" class="hidden space-y-3">
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-amber-400">🎯 WinGo Live Monitor & Prediction</span>
+              <span id="admin-wingo-force-lbl" class="px-2 py-0.5 rounded bg-emerald-500/20 text-[10px] font-black text-emerald-300">Auto Random</span>
+            </div>
+
+            <div class="grid grid-cols-4 gap-1.5 text-center text-[10px] bg-slate-950 p-2 rounded-xl border border-slate-800">
+              <div><div class="text-slate-400">30sec</div><div id="adm-wg-t-30s" class="font-black text-amber-400">25s</div></div>
+              <div><div class="text-slate-400">1 Min</div><div id="adm-wg-t-1m" class="font-black text-sky-400">48s</div></div>
+              <div><div class="text-slate-400">3 Min</div><div id="adm-wg-t-3m" class="font-black text-purple-400">135s</div></div>
+              <div><div class="text-slate-400">5 Min</div><div id="adm-wg-t-5m" class="font-black text-emerald-400">242s</div></div>
+            </div>
+
+            <div class="rounded-xl bg-slate-950 border border-slate-800 p-2.5 space-y-1.5 text-[11px]">
+              <div class="flex items-center justify-between text-slate-400 font-bold">
+                <span>📊 Live Bets (<span id="adm-wg-cur-period" class="font-mono text-white">...</span>)</span>
+                <span id="adm-wg-total-bet" class="text-amber-400 font-black">₹0</span>
+              </div>
+              <div id="adm-wg-live-bets-summary" class="grid grid-cols-3 gap-1.5 text-center text-[10px] font-extrabold pt-1"></div>
+              <div id="adm-wg-bet-feed" class="max-h-24 overflow-y-auto space-y-1 pt-1 text-[10px] text-slate-300"></div>
+            </div>
+
+            <div class="grid grid-cols-5 gap-1.5 text-[11px] font-black">
+              <button type="button" onclick="setAdminWingoCategory('BIG')" class="py-2 rounded-lg bg-amber-500 text-slate-950">BIG (5-9)</button>
+              <button type="button" onclick="setAdminWingoCategory('SMALL')" class="py-2 rounded-lg bg-sky-500 text-slate-950">SMALL (0-4)</button>
+              <button type="button" onclick="setAdminWingoCategory('GREEN')" class="py-2 rounded-lg bg-emerald-600 text-white">GREEN</button>
+              <button type="button" onclick="setAdminWingoCategory('RED')" class="py-2 rounded-lg bg-rose-600 text-white">RED</button>
+              <button type="button" onclick="setAdminWingoCategory('VIOLET')" class="py-2 rounded-lg bg-purple-600 text-white">VIOLET</button>
+            </div>
+
+            <div class="grid grid-cols-5 gap-1.5 text-xs font-black">
+              <button type="button" onclick="setAdminWingoForce(0)" class="py-2 rounded-lg bg-gradient-to-r from-rose-600 to-purple-600 text-white">0 (S)</button>
+              <button type="button" onclick="setAdminWingoForce(1)" class="py-2 rounded-lg bg-emerald-600 text-white">1 (S)</button>
+              <button type="button" onclick="setAdminWingoForce(2)" class="py-2 rounded-lg bg-rose-600 text-white">2 (S)</button>
+              <button type="button" onclick="setAdminWingoForce(3)" class="py-2 rounded-lg bg-emerald-600 text-white">3 (S)</button>
+              <button type="button" onclick="setAdminWingoForce(4)" class="py-2 rounded-lg bg-rose-600 text-white">4 (S)</button>
+              <button type="button" onclick="setAdminWingoForce(5)" class="py-2 rounded-lg bg-gradient-to-r from-emerald-600 to-purple-600 text-white">5 (B)</button>
+              <button type="button" onclick="setAdminWingoForce(6)" class="py-2 rounded-lg bg-rose-600 text-white">6 (B)</button>
+              <button type="button" onclick="setAdminWingoForce(7)" class="py-2 rounded-lg bg-emerald-600 text-white">7 (B)</button>
+              <button type="button" onclick="setAdminWingoForce(8)" class="py-2 rounded-lg bg-rose-600 text-white">8 (B)</button>
+              <button type="button" onclick="setAdminWingoForce(9)" class="py-2 rounded-lg bg-emerald-600 text-white">9 (B)</button>
+            </div>
+            <button type="button" onclick="setAdminWingoForce(null)" class="w-full py-1.5 rounded-lg bg-slate-800 text-[11px] font-bold text-slate-300">Reset to Auto Random</button>
+          </div>
+
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-amber-400">✈️ Aviator Live Flight & Crash Control</span>
+              <span id="adm-av-live-status" class="px-2 py-0.5 rounded bg-sky-500/20 text-[11px] font-black text-sky-300">WAITING...</span>
+            </div>
+
+            <div class="rounded-xl bg-slate-950 border border-slate-800 p-2.5 flex items-center justify-between text-xs">
+              <div>
+                <div class="text-[10px] text-slate-400">Current Multiplier</div>
+                <div id="adm-av-live-mult" class="text-2xl font-black text-rose-500">1.00x</div>
+              </div>
+              <div class="text-center">
+                <div class="text-[10px] text-slate-400">Target Crash</div>
+                <div id="adm-av-target-crash" class="text-sm font-black text-amber-400">Auto</div>
+              </div>
+              <div class="text-right">
+                <div class="text-[10px] text-slate-400">Active Bets</div>
+                <div id="adm-av-active-bets" class="text-sm font-black text-emerald-400">₹0</div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-5 gap-1.5 text-[11px] font-black">
+              <button type="button" onclick="triggerAdminAvCrashNow()" class="col-span-2 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white shadow">💥 CRASH NOW</button>
+              <button type="button" onclick="quickSetAdminAvCrash(1.10)" class="py-2 rounded-lg bg-slate-800 text-amber-300">1.10x</button>
+              <button type="button" onclick="quickSetAdminAvCrash(2.00)" class="py-2 rounded-lg bg-slate-800 text-emerald-300">2.00x</button>
+              <button type="button" onclick="quickSetAdminAvCrash(10.00)" class="py-2 rounded-lg bg-slate-800 text-purple-300">10.0x</button>
+            </div>
+
+            <div class="flex gap-2">
+              <input type="number" step="0.1" id="admin-av-crash-inp" placeholder="Custom next crash (e.g. 3.50)" class="flex-1 rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-xs text-white" />
+              <button type="button" onclick="setAdminAvCrash()" class="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-black">Lock Crash</button>
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5 space-y-2.5">
+            <div class="text-xs font-extrabold text-amber-400">🖼️ Lobby Game Card Images (Select & Upload)</div>
+            <div class="grid grid-cols-3 gap-2 text-center text-[11px] font-bold">
+              <label class="p-2 rounded-xl bg-slate-800 border border-slate-700 cursor-pointer hover:bg-slate-700">
+                ✈️ Aviator
+                <input type="file" accept="image/*" onchange="uploadGameCardImage('aviator', this)" class="hidden" />
+              </label>
+              <label class="p-2 rounded-xl bg-slate-800 border border-slate-700 cursor-pointer hover:bg-slate-700">
+                🐔 Chicken 2
+                <input type="file" accept="image/*" onchange="uploadGameCardImage('chicken', this)" class="hidden" />
+              </label>
+              <label class="p-2 rounded-xl bg-slate-800 border border-slate-700 cursor-pointer hover:bg-slate-700">
+                🎱 WinGo 30s
+                <input type="file" accept="image/*" onchange="uploadGameCardImage('wingo', this)" class="hidden" />
+              </label>
+            </div>
+            <button type="button" onclick="resetGameCardImages()" class="w-full py-1.5 rounded-lg bg-slate-800 text-[11px] font-bold text-slate-300">Reset Default Card Artwork</button>
+          </div>
+        </div>
+
+        <!-- SYSTEM 5: CMS & CUSTOMER SUPPORT EDITOR -->
+        <div id="admin-sec-cms" class="hidden space-y-3">
+          <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3.5 space-y-2.5 text-xs">
+            <div class="font-extrabold text-amber-400">🎧 Edit Customer Support & Announcements</div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Home Announcement Marquee</label>
+              <input type="text" id="cms-announcement" class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Telegram / WhatsApp Support Contact</label>
+              <input type="text" id="cms-support-contact" placeholder="@babaplay_support or +91..." class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Support Help Message</label>
+              <textarea id="cms-support-msg" rows="2" class="w-full rounded-xl bg-slate-800 border border-slate-700 px-3 py-2 text-white"></textarea>
+            </div>
+            <button type="button" onclick="saveAdminCms()" class="w-full py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black">Save CMS Changes</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Support Modal -->
+    <div id="support-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+      <div class="w-full max-w-[350px] rounded-2xl bg-white text-slate-900 p-5 space-y-3 text-center">
+        <div class="flex items-center justify-between">
+          <span class="text-base font-black text-[#ff5442]">🎧 Customer Service</span>
+          <button type="button" onclick="closeModal('support-modal')" class="text-slate-400 font-bold">✕</button>
+        </div>
+        <p id="support-modal-msg" class="text-xs text-slate-600 leading-relaxed">
+          Need help with Deposit, Withdrawal, or Game rules? Contact our 24/7 Official Support Desk below:
+        </p>
+        <div class="p-3 rounded-xl bg-[#f7f8ff] border border-slate-200 font-mono text-sm font-black text-[#ff5442]" id="support-modal-contact">
+          @babaplay_official
+        </div>
+        <button type="button" onclick="closeModal('support-modal')" class="btn-coral w-full py-2.5 rounded-full text-xs font-extrabold text-white">Close</button>
+      </div>
+    </div>
+
+    <!-- History Modal -->
+    <div id="history-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+      <div class="w-full max-w-[370px] rounded-2xl bg-white text-slate-900 p-4 space-y-3 max-h-[80dvh] flex flex-col">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+          <span id="history-modal-title" class="text-sm font-black text-slate-900">History</span>
+          <button type="button" onclick="closeModal('history-modal')" class="text-slate-400 font-bold">✕</button>
+        </div>
+        <div id="history-modal-body" class="flex-1 overflow-y-auto divide-y divide-slate-100 text-xs"></div>
+      </div>
+    </div>
+
+    <!-- Spin Wheel Modal -->
+    <div id="spin-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+      <div class="w-full max-w-[340px] rounded-2xl bg-white text-slate-900 p-5 text-center space-y-4">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-black text-[#ff5442]">🎡 Lucky Bonus Wheel</h3>
+          <button type="button" onclick="closeModal('spin-modal')" class="text-slate-400 font-bold">✕</button>
+        </div>
+        <div class="relative w-44 h-44 mx-auto flex items-center justify-center">
+          <div class="absolute -top-2 z-10 text-xl text-[#ff5442]">▼</div>
+          <div id="wheel-disc" class="w-40 h-40 rounded-full border-4 border-amber-400 shadow-xl flex items-center justify-center transition-transform duration-[2000ms] ease-out" style="background: conic-gradient(#ef4444 0deg 60deg, #f59e0b 60deg 120deg, #10b981 120deg 180deg, #3b82f6 180deg 240deg, #a855f7 240deg 300deg, #ec4899 300deg 360deg);">
+            <div class="w-11 h-11 rounded-full bg-white border-2 border-amber-400 flex items-center justify-center text-xs font-black text-[#ff5442]">SPIN</div>
+          </div>
+        </div>
+        <button type="button" onclick="spinBonusWheel()" class="btn-coral w-full py-3 rounded-full text-sm font-extrabold text-white">SPIN NOW (FREE)</button>
+      </div>
+    </div>
+
+    <!-- Safe Vault Modal -->
+    <div id="safe-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+      <div class="w-full max-w-[340px] rounded-2xl bg-white text-slate-900 p-5 space-y-3 text-center">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-black text-amber-500">🔐 Safe Vault (0.1%/min)</h3>
+          <button type="button" onclick="closeModal('safe-modal')" class="text-slate-400 font-bold">✕</button>
+        </div>
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+          <div class="text-xs text-slate-500">Safe Balance</div>
+          <div class="text-2xl font-black text-amber-600">₹<span id="safe-modal-bal">0.00</span></div>
+        </div>
+        <input type="number" id="safe-transfer-inp" placeholder="Enter amount" class="w-full rounded-xl border border-slate-200 px-3 py-2.5 text-center text-sm font-extrabold" />
+        <div class="grid grid-cols-2 gap-2">
+          <button type="button" onclick="transferSafe('in')" class="btn-coral py-2.5 rounded-full text-xs font-extrabold text-white">Transfer In</button>
+          <button type="button" onclick="transferSafe('out')" class="py-2.5 rounded-full bg-slate-800 text-xs font-extrabold text-white">Transfer Out</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Admin PIN Gate Modal -->
+    <div id="admin-pin-modal" class="hidden fixed inset-0 z-[90] bg-black/90 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="w-full max-w-[330px] rounded-3xl bg-[#11131a] border border-amber-400/30 p-6 text-center space-y-4 text-white shadow-2xl">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-2xl">🛡️</div>
+        <div>
+          <div class="font-logo text-lg font-black text-amber-400">Admin Security Gate</div>
+          <p class="text-xs text-slate-400 mt-0.5">Enter Master PIN (<b class="text-white">1234</b>)</p>
+        </div>
+        <input type="password" id="admin-pin-input" maxlength="6" inputmode="numeric" onkeyup="if(event.key==='Enter')verifyAdminPin()" placeholder="1234" class="w-full rounded-2xl bg-[#090a0f] border border-white/15 px-4 py-3.5 text-center font-logo text-xl font-black tracking-[0.45em] text-white focus:border-amber-400 focus:outline-none" />
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="closeModal('admin-pin-modal')" class="py-3 rounded-xl bg-white/10 text-xs font-extrabold text-slate-300">Cancel</button>
+          <button type="button" onclick="verifyAdminPin()" class="py-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-xs font-black shadow-lg">Unlock Panel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- How To Play Modal -->
+    <div id="howto-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+      <div class="w-full max-w-[350px] rounded-2xl bg-white text-slate-900 p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-black text-[#ff5442]">How To Play WinGo</h3>
+          <button type="button" onclick="closeModal('howto-modal')" class="text-slate-400 font-bold">✕</button>
+        </div>
+        <ul class="text-xs text-slate-600 space-y-1.5 leading-relaxed">
+          <li>• <b>Green (1, 3, 7, 9):</b> Pays 2x (5 pays 1.5x).</li>
+          <li>• <b>Red (2, 4, 6, 8):</b> Pays 2x (0 pays 1.5x).</li>
+          <li>• <b>Violet (0, 5):</b> Pays 4.5x.</li>
+          <li>• <b>Exact Number (0–9):</b> Pays 9x.</li>
+          <li>• <b>Big (5–9) / Small (0–4):</b> Pays 2x.</li>
+        </ul>
+        <button type="button" onclick="closeModal('howto-modal')" class="btn-coral w-full py-2.5 rounded-full text-xs font-extrabold text-white">Got It</button>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- COMPLETE UNIFIED ENGINE & CLOUD DATABASE SYNC                         -->
+  <!-- ===================================================================== -->
+  <script>
+    const USERS_KEY = 'babaplay_users_db_v1';
+    const SESSION_KEY = 'babaplay_session_v1';
+    const DEPOSITS_KEY = 'babaplay_deposits_v1';
+    const WITHDRAWS_KEY = 'babaplay_withdraws_v1';
+    const CONFIG_KEY = 'babaplay_config_v1';
+
+    let currentUser = null;
+    let otpData = { mode: null, code: null, mobile: null };
+    let loginMode = 'password';
+    let soundOn = true;
+    let audioCtx = null;
+
+    let adminForceWingoNum = null;
+    let adminForceAvCrash = null;
+
+    const DEFAULT_QR_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200">
+        <rect width="200" height="200" fill="#ffffff"/>
+        <rect x="20" y="20" width="50" height="50" fill="none" stroke="#000" stroke-width="8"/>
+        <rect x="34" y="34" width="22" height="22" fill="#000"/>
+        <rect x="130" y="20" width="50" height="50" fill="none" stroke="#000" stroke-width="8"/>
+        <rect x="144" y="34" width="22" height="22" fill="#000"/>
+        <rect x="20" y="130" width="50" height="50" fill="none" stroke="#000" stroke-width="8"/>
+        <rect x="34" y="144" width="22" height="22" fill="#000"/>
+        <text x="100" y="106" font-family="sans-serif" font-size="14" font-weight="bold" text-anchor="middle" fill="#ff5442">BABA PLAY UPI</text>
+      </svg>`
+    );
+
+    function getConfig() {
+      try {
+        return Object.assign({
+          qrImage: DEFAULT_QR_SVG,
+          upiId: 'babaplay@upi',
+          announcement: 'For smooth withdrawals, please make sure your account details are correct before submitting!',
+          supportContact: '@babaplay_official',
+          supportMsg: 'Need help with Deposit, Withdrawal, or Game rules? Contact our 24/7 Official Support Desk below:',
+          cardImages: { aviator: '', chicken: '', wingo: '' }
+        }, JSON.parse(localStorage.getItem(CONFIG_KEY) || '{}'));
+      } catch (e) {
+        return { qrImage: DEFAULT_QR_SVG, upiId: 'babaplay@upi', announcement: '', supportContact: '@babaplay_official', supportMsg: '', cardImages: {} };
+      }
+    }
+    function saveConfig(cfg) {
+      localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
+      applyConfigToUI();
+    }
+    function pushSettingsToCloud(patch) {
+      const cfg = Object.assign(getConfig(), patch);
+      saveConfig(cfg);
+    }
+
+    function getUsers() {
+      try { return JSON.parse(localStorage.getItem(USERS_KEY) || '{}'); } catch (e) { return {}; }
+    }
+    function saveUsers(db) {
+      localStorage.setItem(USERS_KEY, JSON.stringify(db));
+    }
+    function getDeposits() {
+      try { return JSON.parse(localStorage.getItem(DEPOSITS_KEY) || '[]'); } catch (e) { return []; }
+    }
+    function saveDeposits(list) {
+      localStorage.setItem(DEPOSITS_KEY, JSON.stringify(list));
+    }
+    function getWithdraws() {
+      try { return JSON.parse(localStorage.getItem(WITHDRAWS_KEY) || '[]'); } catch (e) { return []; }
+    }
+    function saveWithdraws(list) {
+      localStorage.setItem(WITHDRAWS_KEY, JSON.stringify(list));
+    }
+
+    function syncUser() {
+      if (!currentUser) return;
+      const db = getUsers();
+      db[currentUser.mobile] = currentUser;
+      saveUsers(db);
+      localStorage.setItem(SESSION_KEY, currentUser.mobile);
+      updateAllBalancesUI();
+    }
+
+    function setElText(id, val) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    }
+
+    // ==========================================
+    // SOUND ENGINE
+    // ==========================================
+    function playTone(type) {
+      if (!soundOn) return;
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (!audioCtx) return;
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+
+      if (type === 'hop' || type === 'takeoff') {
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(680, now + 0.14);
+        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+        osc.start(now);
+        osc.stop(now + 0.15);
+      } else if (type === 'safe' || type === 'win') {
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(580, now);
+        osc.frequency.setValueAtTime(880, now + 0.08);
+        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+        osc.start(now);
+        osc.stop(now + 0.22);
+      } else if (type === 'crash') {
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(180, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.35);
+        gain.gain.setValueAtTime(0.2, now);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + 0.36);
+        osc.start(now);
+        osc.stop(now + 0.36);
+      }
+    }
+
+    window.toggleSound = function () {
+      soundOn = !soundOn;
+      const ic = soundOn ? '🔊' : '🔇';
+      ['wingo-sound-btn', 'av-sound-btn'].forEach(id => setElText(id, ic));
+    };
+
+    function notify(msg, style = 'info') {
+      const pill = document.getElementById('toast-pill');
+      const txt = document.getElementById('toast-text');
+      if (!pill || !txt) return;
+      txt.textContent = msg;
+      txt.className = 'px-4 py-2.5 rounded-xl text-xs font-extrabold text-center shadow-xl border ';
+      if (style === 'win') txt.className += 'bg-emerald-950/95 border-emerald-400 text-emerald-200';
+      else if (style === 'err') txt.className += 'bg-rose-950/95 border-rose-400 text-rose-200';
+      else txt.className += 'bg-slate-900/95 border-amber-400/60 text-amber-200';
+      pill.classList.remove('opacity-0');
+      pill.classList.add('opacity-100');
+      clearTimeout(window._nt);
+      window._nt = setTimeout(() => {
+        pill.classList.remove('opacity-100');
+        pill.classList.add('opacity-0');
+      }, 2400);
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.add('hidden');
+    }
+
+    // ==========================================
+    // AUTHENTICATION (PASSWORD, OTP & DEMO LOGIN)
+    // ==========================================
+    function cleanMobile(v) {
+      const d = (v || '').replace(/\D/g, '');
+      return /^[6-9]\d{9}$/.test(d) ? d : null;
+    }
+
+    window.switchAuthTab = function (tab) {
+      const lBtn = document.getElementById('tab-btn-login');
+      const rBtn = document.getElementById('tab-btn-register');
+      if (tab === 'login') {
+        lBtn.className = 'pb-2.5 text-sm font-extrabold text-[#ff5442] border-b-2 border-[#ff5442]';
+        rBtn.className = 'pb-2.5 text-sm font-bold text-slate-400';
+        document.getElementById('panel-login').classList.remove('hidden');
+        document.getElementById('panel-register').classList.add('hidden');
+        setElText('auth-hero-title', 'Log in');
+      } else {
+        rBtn.className = 'pb-2.5 text-sm font-extrabold text-[#ff5442] border-b-2 border-[#ff5442]';
+        lBtn.className = 'pb-2.5 text-sm font-bold text-slate-400';
+        document.getElementById('panel-register').classList.remove('hidden');
+        document.getElementById('panel-login').classList.add('hidden');
+        setElText('auth-hero-title', 'Register');
+      }
+    };
+
+    window.setLoginMode = function (mode) {
+      loginMode = mode;
+      const pBtn = document.getElementById('login-mode-pass');
+      const oBtn = document.getElementById('login-mode-otp');
+      const sendBtn = document.getElementById('login-send-otp-btn');
+      if (mode === 'password') {
+        pBtn.className = 'py-1.5 rounded-lg text-xs font-extrabold coral-grad text-white shadow-2xs';
+        oBtn.className = 'py-1.5 rounded-lg text-xs font-bold text-slate-500';
+        document.getElementById('login-pass-wrap').classList.remove('hidden');
+        document.getElementById('login-otp-wrap').classList.add('hidden');
+        sendBtn.classList.add('hidden');
+      } else {
+        oBtn.className = 'py-1.5 rounded-lg text-xs font-extrabold coral-grad text-white shadow-2xs';
+        pBtn.className = 'py-1.5 rounded-lg text-xs font-bold text-slate-500';
+        document.getElementById('login-otp-wrap').classList.remove('hidden');
+        document.getElementById('login-pass-wrap').classList.add('hidden');
+        sendBtn.classList.remove('hidden');
+      }
+    };
+
+    window.sendOtp = function (mode) {
+      const mobile = mode === 'login'
+        ? cleanMobile(document.getElementById('login-mobile').value)
+        : cleanMobile(document.getElementById('reg-mobile').value);
+
+      if (!mobile) return notify('Enter valid 10-digit mobile number', 'err');
+      const code = String(Math.floor(100000 + Math.random() * 900000));
+      otpData = { mode, code, mobile };
+      setElText('sms-otp-val', code);
+
+      const el = document.getElementById('sms-toast');
+      el.classList.remove('opacity-0', '-translate-y-6');
+      el.classList.add('opacity-100', 'translate-y-0');
+
+      if (mode === 'login') setElText('login-otp-hint', `OTP sent to +91 ${mobile}`);
+      else setElText('reg-otp-hint', `OTP sent to +91 ${mobile}`);
+      playTone('safe');
+    };
+
+    window.autoFillOtp = function () {
+      if (!otpData.code) return;
+      if (otpData.mode === 'login') {
+        document.getElementById('login-otp-input').value = otpData.code;
+      } else {
+        document.getElementById('reg-otp-input').value = otpData.code;
+      }
+      document.getElementById('sms-toast').classList.add('opacity-0', '-translate-y-6');
+      notify('OTP Auto-Filled!', 'win');
+    };
+
+    window.handleRegister = function () {
+      const name = document.getElementById('reg-name').value.trim();
+      const mobile = cleanMobile(document.getElementById('reg-mobile').value);
+      const password = document.getElementById('reg-password').value;
+      const otp = document.getElementById('reg-otp-input').value.trim();
+      const inviteCode = document.getElementById('reg-invite-code').value.trim();
+
+      if (name.length < 2) return notify('Please enter your Full Name', 'err');
+      if (!mobile) return notify('Enter valid 10-digit mobile number', 'err');
+      if (password.length < 6) return notify('Password must be 6+ characters', 'err');
+      if (otpData.mode !== 'register' || otpData.mobile !== mobile || otp !== otpData.code) {
+        return notify('Tap Send OTP and enter valid 6-digit OTP', 'err');
+      }
+
+      const db = getUsers();
+      if (db[mobile]) return notify('Mobile already registered! Please Log in.', 'err');
+
+      const uid = String(1640000 + Object.keys(db).length + 1);
+      const myInviteCode = '819' + mobile.slice(-7);
+
+      if (inviteCode) {
+        const inviter = Object.values(db).find(u => u.inviteCode === inviteCode);
+        if (inviter) {
+          inviter.coins = Number(inviter.coins || 0) + 50;
+          inviter.directRegisters = (inviter.directRegisters || 0) + 1;
+          inviter.totalCommission = (inviter.totalCommission || 0) + 50;
+          db[inviter.mobile] = inviter;
+        }
+      }
+
+      currentUser = {
+        uid,
+        name,
+        mobile,
+        password,
+        coins: 100,
+        safeCoins: 0,
+        inviteCode: myInviteCode,
+        invitedBy: inviteCode || '',
+        directRegisters: 0,
+        directDepositsCount: 0,
+        directDepositsAmount: 0,
+        totalCommission: 0,
+        blocked: false,
+        bank: null,
+        registeredAt: new Date().toLocaleString(),
+        lastDaily: 0,
+        wingoBets: [],
+        txHistory: [{ type: 'Signup Bonus', amount: 100, status: 'Success', time: new Date().toLocaleTimeString() }]
+      };
+      db[mobile] = currentUser;
+      saveUsers(db);
+      syncUser();
+      enterLobby();
+      playTone('win');
+      notify('Registered! ₹100 Welcome Bonus Credited', 'win');
+    };
+
+    window.handleLogin = function () {
+      const mobile = cleanMobile(document.getElementById('login-mobile').value);
+      if (!mobile) return notify('Enter valid 10-digit mobile number', 'err');
+      const db = getUsers();
+      const user = db[mobile];
+
+      if (loginMode === 'otp') {
+        const otp = document.getElementById('login-otp-input').value.trim();
+        if (otpData.mode !== 'login' || otpData.mobile !== mobile || otp !== otpData.code) {
+          return notify('Tap Send OTP and enter valid 6-digit OTP', 'err');
+        }
+        if (!user) {
+          // Auto-create account on verified OTP login if not yet registered
+          const uid = String(1640000 + Object.keys(db).length + 1);
+          currentUser = {
+            uid,
+            name: 'Player ' + mobile.slice(-4),
+            mobile,
+            password: 'otp_' + otp,
+            coins: 100,
+            safeCoins: 0,
+            inviteCode: '819' + mobile.slice(-7),
+            invitedBy: '',
+            directRegisters: 0,
+            directDepositsCount: 0,
+            directDepositsAmount: 0,
+            totalCommission: 0,
+            blocked: false,
+            bank: null,
+            registeredAt: new Date().toLocaleString(),
+            lastDaily: 0,
+            wingoBets: [],
+            txHistory: [{ type: 'OTP Login Bonus', amount: 100, status: 'Success', time: new Date().toLocaleTimeString() }]
+          };
+          db[mobile] = currentUser;
+          saveUsers(db);
+        } else {
+          if (user.blocked) return notify('Account suspended by Admin.', 'err');
+          currentUser = user;
+        }
+        syncUser();
+        enterLobby();
+        playTone('win');
+        notify(`OTP Verified! Welcome ${currentUser.name}`, 'win');
+        return;
+      }
+
+      const pass = document.getElementById('login-password').value;
+      if (!user) return notify('Account not found. Try Mobile OTP or Register.', 'err');
+      if (user.blocked) return notify('Account suspended by Admin.', 'err');
+      if (user.password !== pass) return notify('Incorrect password!', 'err');
+
+      currentUser = user;
+      syncUser();
+      enterLobby();
+      playTone('safe');
+      notify(`Welcome back, ${user.name}!`, 'win');
+    };
+
+    window.quickDemoLogin = function () {
+      const demoMobile = '9876543210';
+      const db = getUsers();
+      if (!db[demoMobile]) {
+        db[demoMobile] = {
+          uid: '1641051',
+          name: 'MEMBERNNG1COIC',
+          mobile: demoMobile,
+          password: 'password123',
+          coins: 1000,
+          safeCoins: 0,
+          inviteCode: '819151641051',
+          invitedBy: '',
+          directRegisters: 0,
+          directDepositsCount: 0,
+          directDepositsAmount: 0,
+          totalCommission: 0,
+          blocked: false,
+          bank: null,
+          registeredAt: new Date().toLocaleString(),
+          lastDaily: 0,
+          wingoBets: [],
+          txHistory: [{ type: 'Demo Wallet', amount: 1000, status: 'Success', time: new Date().toLocaleTimeString() }]
+        };
+        saveUsers(db);
+      }
+      currentUser = db[demoMobile];
+      syncUser();
+      enterLobby();
+      playTone('safe');
+      notify('Logged in to Demo Account!', 'win');
+    };
+
+    window.logoutAccount = function () {
+      localStorage.removeItem(SESSION_KEY);
+      currentUser = null;
+      hideAllScreens();
+      document.getElementById('auth-screen').classList.remove('hidden');
+      notify('Logged out', 'info');
+    };
+
+    // ==========================================
+    // NAVIGATION & UI SYNC
+    // ==========================================
+    function hideAllScreens() {
+      ['auth-screen', 'lobby-shell', 'deposit-screen', 'withdraw-screen', 'bank-bind-screen', 'wingo-screen', 'aviator-screen', 'chicken-screen', 'admin-panel-screen'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      });
+    }
+
+    function enterLobby() {
+      hideAllScreens();
+      document.getElementById('lobby-shell').classList.remove('hidden');
+      applyConfigToUI();
+      updateAllBalancesUI();
+      switchLobbyTab('home');
+    }
+
+    window.backToLobby = function () {
+      if (chickenGame && chickenGame.isPlaying) {
+        return notify('Finish or Cash Out your active Chicken Road round first!', 'err');
+      }
+      closeBetSlip();
+      enterLobby();
+    };
+
+    window.switchLobbyTab = function (tab) {
+      ['home', 'activity', 'promo', 'account'].forEach(t => {
+        const panel = document.getElementById(`tab-${t}`);
+        if (panel) panel.classList.toggle('hidden', t !== tab);
+        const nav = document.getElementById(`nav-${t}`);
+        if (nav) nav.className = t === tab ? 'flex flex-col items-center justify-center py-1 text-[#ff5442]' : 'flex flex-col items-center justify-center py-1 text-slate-400';
+      });
+      updateAllBalancesUI();
+    };
+
+    window.openGame = function (name) {
+      hideAllScreens();
+      if (name === 'wingo') {
+        document.getElementById('wingo-screen').classList.remove('hidden');
+        renderWingoAllViews();
+      } else if (name === 'aviator') {
+        document.getElementById('aviator-screen').classList.remove('hidden');
+        renderAvHistoryStrip();
+        renderAvLiveFeed();
+      } else if (name === 'chicken') {
+        document.getElementById('chicken-screen').classList.remove('hidden');
+        buildRoadLanes();
+        resetChickenToSidewalk();
+      }
+      updateAllBalancesUI();
+    };
+
+    function updateAllBalancesUI() {
+      if (!currentUser) return;
+      const bal = Number(currentUser.coins || 0);
+      const fmt = bal.toFixed(2);
+      ['lobby-balance', 'acc-balance', 'dep-screen-bal', 'wd-screen-bal', 'wingo-wallet-bal', 'av-top-bal'].forEach(id => setElText(id, fmt));
+      setElText('av-green-bal', Math.floor(bal));
+      setElText('c2r-balance', Math.floor(bal));
+
+      setElText('acc-username', currentUser.name);
+      setElText('acc-uid', currentUser.uid || '1641051');
+      setElText('acc-safe-bal', Number(currentUser.safeCoins || 0).toFixed(2));
+      setElText('safe-modal-bal', Number(currentUser.safeCoins || 0).toFixed(2));
+      setElText('promo-ref-code', currentUser.inviteCode || '819151641051');
+      setElText('ag-dir-reg', currentUser.directRegisters || 0);
+      setElText('ag-dir-dep-cnt', currentUser.directDepositsCount || 0);
+      setElText('ag-dir-dep-amt', currentUser.directDepositsAmount || 0);
+      setElText('agency-total-comm', Number(currentUser.totalCommission || 0).toFixed(2));
+      setElText('agency-yesterday-comm', Number(currentUser.totalCommission || 0).toFixed(2));
+
+      const bankSum = document.getElementById('wd-bank-summary');
+      const bankWarn = document.getElementById('wd-bank-warn');
+      if (bankSum && bankWarn) {
+        if (currentUser.bank && currentUser.bank.accountNo) {
+          bankSum.innerHTML = `
+            <div class="text-slate-900 font-black">${currentUser.bank.bankName} • ${currentUser.bank.holderName}</div>
+            <div class="text-[11px] text-slate-500 font-mono mt-0.5">A/C: ${currentUser.bank.accountNo} • IFSC: ${currentUser.bank.ifsc}</div>
+          `;
+          bankWarn.classList.add('hidden');
+        } else {
+          bankSum.textContent = 'Add a bank account number';
+          bankWarn.classList.remove('hidden');
+        }
+      }
+    }
+
+    function applyConfigToUI() {
+      const cfg = getConfig();
+      if (cfg.announcement) setElText('home-announcement-marquee', cfg.announcement);
+      setElText('support-modal-contact', cfg.supportContact);
+      setElText('support-modal-msg', cfg.supportMsg);
+
+      ['aviator', 'chicken', 'wingo'].forEach(g => {
+        const imgEl = document.getElementById(`card-img-${g}`);
+        const artEl = document.getElementById(`card-art-${g}`);
+        if (imgEl && artEl) {
+          if (cfg.cardImages && cfg.cardImages[g]) {
+            imgEl.src = cfg.cardImages[g];
+            imgEl.classList.remove('hidden');
+            artEl.classList.add('hidden');
+          } else {
+            imgEl.classList.add('hidden');
+            artEl.classList.remove('hidden');
+          }
+        }
+      });
+    }
+
+    // ==========================================
+    // DEPOSIT (QR + 12-DIGIT UTR) & WITHDRAW
+    // ==========================================
+    let selectedDepositMethod = 'UPI-QR';
+    let selectedWithdrawChannel = 'BANK';
+
+    window.openDepositScreen = function () {
+      hideAllScreens();
+      document.getElementById('deposit-screen').classList.remove('hidden');
+      updateAllBalancesUI();
+    };
+
+    window.selectDepositMethod = function (method, btn) {
+      selectedDepositMethod = method;
+      setElText('dep-chosen-method', method);
+      document.querySelectorAll('.dep-method-btn').forEach(b => {
+        b.className = 'dep-method-btn rounded-xl p-2.5 bg-white text-slate-700 border border-slate-100 flex flex-col items-center justify-center gap-1';
+      });
+      btn.className = 'dep-method-btn rounded-xl p-2.5 coral-grad text-white flex flex-col items-center justify-center gap-1 shadow-2xs';
+    };
+
+    window.setDepAmount = function (amt) {
+      document.getElementById('dep-amount-input').value = amt;
+    };
+
+    window.openQrCheckoutModal = function () {
+      const amt = Number(document.getElementById('dep-amount-input').value || 0);
+      if (amt < 100) return notify('Minimum deposit amount is ₹100', 'err');
+      const cfg = getConfig();
+      setElText('qr-pay-amt', amt);
+      document.getElementById('checkout-qr-img').src = cfg.qrImage || DEFAULT_QR_SVG;
+      setElText('checkout-upi-text', cfg.upiId || 'babaplay@upi');
+      document.getElementById('deposit-utr-input').value = '';
+      document.getElementById('qr-checkout-modal').classList.remove('hidden');
+    };
+
+    window.copyCheckoutUpi = function () {
+      const txt = document.getElementById('checkout-upi-text').textContent;
+      navigator.clipboard?.writeText(txt);
+      notify(`Copied UPI: ${txt}`, 'win');
+    };
+
+    window.submitDepositUtr = function () {
+      if (!currentUser) return;
+      const amt = Number(document.getElementById('dep-amount-input').value || 0);
+      const utr = document.getElementById('deposit-utr-input').value.trim();
+      if (!/^\d{12}$/.test(utr)) return notify('Please enter a valid 12-digit UTR number', 'err');
+
+      const deps = getDeposits();
+      deps.unshift({
+        id: 'DEP' + Date.now(),
+        mobile: currentUser.mobile,
+        name: currentUser.name,
+        method: selectedDepositMethod,
+        amount: amt,
+        utr,
+        status: 'Pending',
+        time: new Date().toLocaleString()
+      });
+      saveDeposits(deps);
+
+      currentUser.txHistory = [
+        { type: `Deposit (${selectedDepositMethod}) UTR:${utr}`, amount: amt, status: 'Pending', time: new Date().toLocaleTimeString() },
+        ...(currentUser.txHistory || [])
+      ];
+      syncUser();
+      closeModal('qr-checkout-modal');
+      playTone('safe');
+      notify('UTR Submitted! Waiting for Admin Approval.', 'win');
+    };
+
+    window.openWithdrawScreen = function () {
+      hideAllScreens();
+      document.getElementById('withdraw-screen').classList.remove('hidden');
+      updateAllBalancesUI();
+    };
+
+    window.selectWithdrawChannel = function (ch) {
+      selectedWithdrawChannel = ch;
+      document.getElementById('wd-ch-bank').className = ch === 'BANK' ? 'py-3 rounded-xl coral-grad text-white font-extrabold text-xs shadow' : 'py-3 rounded-xl bg-white text-slate-700 border border-slate-200 font-extrabold text-xs';
+      document.getElementById('wd-ch-usdt').className = ch === 'USDT' ? 'py-3 rounded-xl coral-grad text-white font-extrabold text-xs shadow' : 'py-3 rounded-xl bg-white text-slate-700 border border-slate-200 font-extrabold text-xs';
+    };
+
+    window.openBankBindScreen = function () {
+      hideAllScreens();
+      document.getElementById('bank-bind-screen').classList.remove('hidden');
+      if (currentUser && currentUser.bank) {
+        document.getElementById('bind-bank-name').value = currentUser.bank.bankName || '';
+        document.getElementById('bind-holder-name').value = currentUser.bank.holderName || '';
+        document.getElementById('bind-acc-num').value = currentUser.bank.accountNo || '';
+        document.getElementById('bind-phone').value = currentUser.bank.phone || '';
+        document.getElementById('bind-ifsc').value = currentUser.bank.ifsc || '';
+      }
+    };
+
+    window.saveBankBinding = function () {
+      if (!currentUser) return;
+      const bankName = document.getElementById('bind-bank-name').value.trim();
+      const holderName = document.getElementById('bind-holder-name').value.trim();
+      const accountNo = document.getElementById('bind-acc-num').value.trim();
+      const phone = document.getElementById('bind-phone').value.trim();
+      const ifsc = document.getElementById('bind-ifsc').value.trim().toUpperCase();
+
+      if (!bankName || !holderName || !accountNo || !ifsc) {
+        return notify('Please fill all bank account fields', 'err');
+      }
+      currentUser.bank = { bankName, holderName, accountNo, phone, ifsc };
+      syncUser();
+      playTone('safe');
+      notify('Bank account bound successfully!', 'win');
+      openWithdrawScreen();
+    };
+
+    window.setMaxWithdraw = function () {
+      if (!currentUser) return;
+      document.getElementById('wd-amount-input').value = Math.floor(Number(currentUser.coins || 0));
+      updateWithdrawPreview();
+    };
+
+    window.updateWithdrawPreview = function () {
+      const v = Number(document.getElementById('wd-amount-input').value || 0);
+      setElText('wd-received-amt', v > 0 ? v.toFixed(2) : '0.00');
+    };
+
+    window.submitWithdrawRequest = function () {
+      if (!currentUser) return;
+      if (!currentUser.bank || !currentUser.bank.accountNo) {
+        return notify('Please bind your bank account first!', 'err');
+      }
+      const amt = Number(document.getElementById('wd-amount-input').value || 0);
+      if (amt < 110) return notify('Minimum withdrawal amount is ₹110', 'err');
+      if (Number(currentUser.coins || 0) < amt) return notify('Insufficient balance!', 'err');
+
+      currentUser.coins = Number(currentUser.coins || 0) - amt;
+      const wds = getWithdraws();
+      wds.unshift({
+        id: 'WD' + Date.now(),
+        mobile: currentUser.mobile,
+        name: currentUser.name,
+        channel: selectedWithdrawChannel,
+        amount: amt,
+        bank: currentUser.bank,
+        status: 'Pending',
+        time: new Date().toLocaleString()
+      });
+      saveWithdraws(wds);
+
+      currentUser.txHistory = [
+        { type: `Withdraw (${currentUser.bank.bankName})`, amount: amt, status: 'Pending', time: new Date().toLocaleTimeString() },
+        ...(currentUser.txHistory || [])
+      ];
+      syncUser();
+      document.getElementById('wd-amount-input').value = '';
+      updateWithdrawPreview();
+      playTone('safe');
+      notify('Withdrawal request sent to Admin!', 'win');
+    };
+
+    // ==========================================
+    // ACCOUNT EXTRAS (SAFE, HISTORY, SPIN, SUPPORT)
+    // ==========================================
+    window.openSupportModal = function () {
+      applyConfigToUI();
+      document.getElementById('support-modal').classList.remove('hidden');
+    };
+    window.openHowToPlay = function () {
+      document.getElementById('howto-modal').classList.remove('hidden');
+    };
+    window.openSafeModal = function () {
+      updateAllBalancesUI();
+      document.getElementById('safe-modal').classList.remove('hidden');
+    };
+    window.transferSafe = function (dir) {
+      if (!currentUser) return;
+      const amt = Number(document.getElementById('safe-transfer-inp').value || 0);
+      if (amt <= 0) return notify('Enter valid amount', 'err');
+      if (dir === 'in') {
+        if (currentUser.coins < amt) return notify('Insufficient wallet balance', 'err');
+        currentUser.coins -= amt;
+        currentUser.safeCoins = Number(currentUser.safeCoins || 0) + amt;
+      } else {
+        if (Number(currentUser.safeCoins || 0) < amt) return notify('Insufficient Safe balance', 'err');
+        currentUser.safeCoins -= amt;
+        currentUser.coins += amt;
+      }
+      document.getElementById('safe-transfer-inp').value = '';
+      syncUser();
+      notify('Safe transfer completed!', 'win');
+    };
+
+    window.claimDailyBonus = function () {
+      if (!currentUser) return;
+      const day = 24 * 60 * 60 * 1000;
+      if (Date.now() - Number(currentUser.lastDaily || 0) < day) {
+        return notify('Daily bonus already claimed today!', 'info');
+      }
+      currentUser.coins = Number(currentUser.coins || 0) + 250;
+      currentUser.lastDaily = Date.now();
+      syncUser();
+      playTone('win');
+      fireConfetti();
+      notify('+₹250 Daily Bonus Claimed!', 'win');
+    };
+
+    window.copyInviteCode = function () {
+      const c = document.getElementById('promo-ref-code').textContent;
+      navigator.clipboard?.writeText(c);
+      notify(`Invitation Code ${c} Copied!`, 'win');
+    };
+    window.copyInviteLink = function () {
+      const c = document.getElementById('promo-ref-code').textContent;
+      navigator.clipboard?.writeText(`${window.location.origin}?invite=${c}`);
+      notify('Invitation Link Copied!', 'win');
+    };
+    window.copyUid = function () {
+      const u = document.getElementById('acc-uid').textContent;
+      navigator.clipboard?.writeText(u);
+      notify(`UID ${u} Copied!`, 'win');
+    };
+    window.refreshWalletSpin = function (btn) {
+      btn.style.transform = 'rotate(360deg)';
+      setTimeout(() => { btn.style.transform = 'rotate(0deg)'; }, 350);
+      updateAllBalancesUI();
+      notify('Balance Refreshed', 'info');
+    };
+
+    let wheelRot = 0;
+    window.openSpinModal = function () { document.getElementById('spin-modal').classList.remove('hidden'); };
+    window.spinBonusWheel = function () {
+      if (!currentUser) return;
+      const prizes = [50, 100, 150, 250, 500];
+      const won = prizes[Math.floor(Math.random() * prizes.length)];
+      wheelRot += 1440 + Math.floor(Math.random() * 360);
+      document.getElementById('wheel-disc').style.transform = `rotate(${wheelRot}deg)`;
+      setTimeout(() => {
+        currentUser.coins = Number(currentUser.coins || 0) + won;
+        syncUser();
+        playTone('win');
+        fireConfetti();
+        notify(`Lucky Wheel Won +₹${won}!`, 'win');
+      }, 2050);
+    };
+
+    window.openHistoryModal = function (type) {
+      if (!currentUser) return;
+      const titleEl = document.getElementById('history-modal-title');
+      const bodyEl = document.getElementById('history-modal-body');
+
+      if (type === 'deposit') {
+        titleEl.textContent = '📥 My Deposit History';
+        const list = getDeposits().filter(d => d.mobile === currentUser.mobile);
+        bodyEl.innerHTML = list.length ? list.map(d => `
+          <div class="py-2.5 flex justify-between">
+            <div><div class="font-extrabold">₹${d.amount} (${d.method})</div><div class="text-[10px] text-slate-400">UTR: ${d.utr} • ${d.time}</div></div>
+            <span class="font-black ${d.status === 'Approved' ? 'text-emerald-600' : d.status === 'Rejected' ? 'text-rose-600' : 'text-amber-500'}">${d.status}</span>
+          </div>
+        `).join('') : '<div class="py-6 text-center text-slate-400">No deposit records yet</div>';
+      } else if (type === 'withdraw') {
+        titleEl.textContent = '📤 My Withdrawal History';
+        const list = getWithdraws().filter(w => w.mobile === currentUser.mobile);
+        bodyEl.innerHTML = list.length ? list.map(w => `
+          <div class="py-2.5 flex justify-between">
+            <div><div class="font-extrabold">₹${w.amount} (${w.bank?.bankName || w.channel})</div><div class="text-[10px] text-slate-400">${w.time}</div></div>
+            <span class="font-black ${w.status === 'Success' || w.status === 'Approved' ? 'text-emerald-600' : w.status === 'Rejected' ? 'text-rose-600' : 'text-amber-500'}">${w.status}</span>
+          </div>
+        `).join('') : '<div class="py-6 text-center text-slate-400">No withdrawal records yet</div>';
+      } else {
+        titleEl.textContent = '📊 Game & Transaction History';
+        const list = currentUser.txHistory || [];
+        bodyEl.innerHTML = list.length ? list.map(t => `
+          <div class="py-2.5 flex justify-between">
+            <div><div class="font-extrabold">${t.type}</div><div class="text-[10px] text-slate-400">${t.time}</div></div>
+            <span class="font-black text-slate-800">₹${t.amount} (${t.status})</span>
+          </div>
+        `).join('') : '<div class="py-6 text-center text-slate-400">No records yet</div>';
+      }
+      document.getElementById('history-modal').classList.remove('hidden');
+    };
+
+    // ==========================================
+    // WINGO ENGINE (4 MODES + ADMIN PREDICTION)
+    // ==========================================
+    const WINGO_MODES = {
+      '30s': { label: 'WinGo 30sec', duration: 30, remaining: 25, periodSeq: 51567, prefix: '202612031000', history: [] },
+      '1m':  { label: 'WinGo 1 Min', duration: 60, remaining: 48, periodSeq: 30412, prefix: '202612031001', history: [] },
+      '3m':  { label: 'WinGo 3 Min', duration: 180, remaining: 135, periodSeq: 10894, prefix: '202612031003', history: [] },
+      '5m':  { label: 'WinGo 5 Min', duration: 300, remaining: 242, periodSeq: 8041, prefix: '202612031005', history: [] }
+    };
+
+    function getBallColors(num) {
+      if (num === 0) return ['Red', 'Violet'];
+      if (num === 5) return ['Green', 'Violet'];
+      if ([1, 3, 7, 9].includes(num)) return ['Green'];
+      return ['Red'];
+    }
+
+    [8, 9, 0, 5, 4, 2, 7, 3].forEach((n, idx) => {
+      Object.keys(WINGO_MODES).forEach((k, mIdx) => {
+        const num = (n + mIdx) % 10;
+        WINGO_MODES[k].history.push({
+          period: `${WINGO_MODES[k].prefix}${WINGO_MODES[k].periodSeq - 1 - idx}`,
+          num,
+          size: num >= 5 ? 'Big' : 'Small',
+          colors: getBallColors(num)
+        });
+      });
+    });
+
+    let activeWingoMode = '30s';
+    let betSlip = { type: 'color', value: 'Green', colorHex: '#10b981', amount: 10, qty: 1 };
+
+    window.switchWingoMode = function (k) {
+      activeWingoMode = k;
+      ['30s', '1m', '3m', '5m'].forEach(m => {
+        document.getElementById(`wmode-${m}`).className = m === k ? 'rounded-xl py-2 coral-grad text-white text-[11px] font-extrabold' : 'rounded-xl py-2 text-slate-500 text-[11px] font-bold';
+      });
+      renderWingoAllViews();
+    };
+
+    window.switchWingoSubTab = function (sub) {
+      document.getElementById('wingo-panel-game').classList.toggle('hidden', sub !== 'game');
+      document.getElementById('wingo-panel-my').classList.toggle('hidden', sub !== 'my');
+      document.getElementById('wsub-game').className = sub === 'game' ? 'py-2.5 rounded-xl coral-grad text-xs font-extrabold text-white' : 'py-2.5 rounded-xl bg-white text-xs font-bold text-slate-600';
+      document.getElementById('wsub-my').className = sub === 'my' ? 'py-2.5 rounded-xl coral-grad text-xs font-extrabold text-white' : 'py-2.5 rounded-xl bg-white text-xs font-bold text-slate-600';
+      renderWingoAllViews();
+    };
+
+    window.openBetSlip = function (type, value, colorHex) {
+      const m = WINGO_MODES[activeWingoMode];
+      if (m.remaining <= 5) return notify('Betting locked in final 5 seconds!', 'err');
+      betSlip = { type, value, colorHex, amount: 10, qty: 1 };
+      setElText('bs-mode-title', m.label);
+      setElText('bs-select-label', value);
+      document.getElementById('bs-header').style.backgroundColor = colorHex;
+      document.getElementById('bs-confirm-btn').style.backgroundColor = colorHex;
+      document.getElementById('bs-qty-input').value = 1;
+      setElText('bs-total-text', '10.00');
+      document.getElementById('wingo-betslip-backdrop').classList.remove('hidden');
+      document.getElementById('wingo-betslip-drawer').classList.remove('hidden');
+    };
+
+    window.closeBetSlip = function () {
+      document.getElementById('wingo-betslip-backdrop').classList.add('hidden');
+      document.getElementById('wingo-betslip-drawer').classList.add('hidden');
+    };
+    window.setSlipAmount = function (a) { betSlip.amount = a; setElText('bs-total-text', (betSlip.amount * betSlip.qty).toFixed(2)); };
+    window.stepSlipQty = function (d) { betSlip.qty = Math.max(1, betSlip.qty + d); document.getElementById('bs-qty-input').value = betSlip.qty; setElText('bs-total-text', (betSlip.amount * betSlip.qty).toFixed(2)); };
+    window.onSlipQtyInput = function (v) { betSlip.qty = Math.max(1, parseInt(v, 10) || 1); setElText('bs-total-text', (betSlip.amount * betSlip.qty).toFixed(2)); };
+
+    window.confirmWingoBet = function () {
+      if (!currentUser) return;
+      const m = WINGO_MODES[activeWingoMode];
+      if (m.remaining <= 5) { closeBetSlip(); return notify('Period locked!', 'err'); }
+      const total = betSlip.amount * betSlip.qty;
+      if (currentUser.coins < total) return notify('Insufficient balance!', 'err');
+
+      currentUser.coins -= total;
+      if (!Array.isArray(currentUser.wingoBets)) currentUser.wingoBets = [];
+      currentUser.wingoBets.unshift({
+        modeKey: activeWingoMode,
+        modeLabel: m.label,
+        period: `${m.prefix}${m.periodSeq}`,
+        type: betSlip.type,
+        value: betSlip.value,
+        amount: total,
+        status: 'Pending',
+        payout: 0
+      });
+      syncUser();
+      closeBetSlip();
+      playTone('safe');
+      notify(`Bet ₹${total} placed on ${betSlip.value}!`, 'win');
+      renderWingoAllViews();
+    };
+
+    function resolveWingoModeRound(modeKey) {
+      const m = WINGO_MODES[modeKey];
+      const periodId = `${m.prefix}${m.periodSeq}`;
+      const winNum = adminForceWingoNum !== null ? adminForceWingoNum : Math.floor(Math.random() * 10);
+      if (adminForceWingoNum !== null) {
+        adminForceWingoNum = null;
+        setElText('admin-wingo-force-lbl', 'Auto Random');
+      }
+      const winSize = winNum >= 5 ? 'Big' : 'Small';
+      const winColors = getBallColors(winNum);
+
+      m.history.unshift({ period: periodId, num: winNum, size: winSize, colors: winColors });
+      m.history = m.history.slice(0, 15);
+
+      const db = getUsers();
+      Object.values(db).forEach(u => {
+        let userWon = 0;
+        (u.wingoBets || []).forEach(b => {
+          if (b.status === 'Pending' && b.modeKey === modeKey && b.period === periodId) {
+            let pay = 0;
+            if (b.type === 'number' && Number(b.value) === winNum) pay = b.amount * 9;
+            else if (b.type === 'color' && winColors.includes(b.value)) pay = b.amount * (b.value === 'Violet' ? 4.5 : 2);
+            else if (b.type === 'size' && b.value === winSize) pay = b.amount * 2;
+
+            if (pay > 0) { b.status = 'Win'; b.payout = pay; userWon += pay; }
+            else { b.status = 'Loss'; }
+          }
+        });
+        if (userWon > 0) {
+          u.coins = Number(u.coins || 0) + userWon;
+          u.txHistory = [{ type: `WinGo Win (#${winNum})`, amount: userWon, status: 'Success', time: new Date().toLocaleTimeString() }, ...(u.txHistory || [])];
+        }
+        db[u.mobile] = u;
+        if (currentUser && currentUser.mobile === u.mobile) {
+          currentUser = u;
+          if (userWon > 0 && activeWingoMode === modeKey) {
+            playTone('win');
+            fireConfetti();
+            notify(`🎉 YOU WON +₹${userWon.toFixed(2)}! Number: ${winNum} (${winSize})`, 'win');
+          }
+        }
+      });
+      saveUsers(db);
+      updateAllBalancesUI();
+
+      m.periodSeq += 1;
+      m.remaining = m.duration;
+      if (activeWingoMode === modeKey) renderWingoAllViews();
+    }
+
+    function renderWingoAllViews() {
+      const m = WINGO_MODES[activeWingoMode];
+      setElText('wingo-ticket-mode-title', m.label);
+      setElText('wingo-period-id', `${m.prefix}${m.periodSeq}`);
+
+      document.getElementById('wingo-ticket-last5').innerHTML = m.history.slice(0, 5).map(item => {
+        const bgClass = item.num === 0 ? 'ball-zero' : item.num === 5 ? 'ball-five' : (item.colors.includes('Green') ? 'ball-green' : 'ball-red');
+        return `<span class="mini-ball ${bgClass}"><span>${item.num}</span></span>`;
+      }).join('');
+
+      document.getElementById('wingo-game-history-body').innerHTML = m.history.slice(0, 10).map(row => {
+        const col = row.colors.includes('Green') ? 'text-emerald-600' : 'text-rose-600';
+        const dots = row.colors.map(c => `<span class="inline-block w-2.5 h-2.5 rounded-full ${c === 'Green' ? 'bg-emerald-500' : c === 'Red' ? 'bg-rose-500' : 'bg-purple-600'}"></span>`).join(' ');
+        return `
+          <div class="grid grid-cols-4 items-center px-3 py-2.5">
+            <span class="font-mono text-[10px] text-slate-600">${row.period}</span>
+            <span class="text-center font-black text-base ${col}">${row.num}</span>
+            <span class="text-center font-bold text-slate-700">${row.size}</span>
+            <span class="flex justify-end gap-1">${dots}</span>
+          </div>
+        `;
+      }).join('');
+
+      const myBox = document.getElementById('wingo-my-history-body');
+      const bets = (currentUser && currentUser.wingoBets) || [];
+      myBox.innerHTML = bets.length ? bets.slice(0, 10).map(b => `
+        <div class="py-2 flex justify-between border-b border-slate-100">
+          <div><div class="font-extrabold">Select ${b.value} (${b.modeLabel})</div><div class="font-mono text-[10px] text-slate-400">${b.period}</div></div>
+          <div class="text-right font-black ${b.status === 'Win' ? 'text-emerald-600' : b.status === 'Loss' ? 'text-rose-500' : 'text-amber-500'}">
+            ${b.status === 'Win' ? '+₹' + b.payout : '-₹' + b.amount} (${b.status})
+          </div>
+        </div>
+      `).join('') : '<div class="py-6 text-center text-slate-400">No bets placed yet</div>';
+    }
+
+    // ==========================================
+    // AVIATOR ENGINE (PRE-ROUND BETTING + SOUND)
+    // ==========================================
+    let avState = {
+      phase: 'waiting',
+      waitLeft: 5.0,
+      mult: 1.00,
+      crashAt: 2.35,
+      history: [1.25, 63.87, 3.02, 3.35, 1.79, 8.60],
+      panels: {
+        1: { bet: 10, active: false, queued: false },
+        2: { bet: 10, active: false, queued: false }
+      }
+    };
+
+    window.adjustAvBet = function (p, delta) {
+      const inp = document.getElementById(`av-bet-inp-${p}`);
+      const v = Math.max(10, (Number(inp.value) || 10) + delta);
+      inp.value = v;
+      avState.panels[p].bet = v;
+      updateAvPanelUI(p);
+    };
+    window.setAvBet = function (p, val) {
+      document.getElementById(`av-bet-inp-${p}`).value = val;
+      avState.panels[p].bet = val;
+      updateAvPanelUI(p);
+    };
+
+    window.handleAvAction = function (p) {
+      if (!currentUser) return;
+      const panel = avState.panels[p];
+      const betVal = Math.max(10, Number(document.getElementById(`av-bet-inp-${p}`).value) || 10);
+      panel.bet = betVal;
+
+      if (avState.phase === 'flying' && panel.active) {
+        const winAmt = Number((panel.bet * avState.mult).toFixed(2));
+        panel.active = false;
+        currentUser.coins = Number(currentUser.coins || 0) + winAmt;
+        currentUser.txHistory = [{ type: `Aviator Cashout (${avState.mult.toFixed(2)}x)`, amount: winAmt, status: 'Success', time: new Date().toLocaleTimeString() }, ...(currentUser.txHistory || [])];
+        syncUser();
+        playTone('win');
+        notify(`Cashed Out +₹${winAmt} @ ${avState.mult.toFixed(2)}x!`, 'win');
+        updateAvPanelUI(p);
+        return;
+      }
+
+      if (panel.queued) {
+        panel.queued = false;
+        currentUser.coins = Number(currentUser.coins || 0) + panel.bet;
+        syncUser();
+        notify('Next round bet cancelled', 'info');
+        updateAvPanelUI(p);
+        return;
+      }
+
+      if (currentUser.coins < panel.bet) return notify('Insufficient balance!', 'err');
+      currentUser.coins -= panel.bet;
+      syncUser();
+
+      if (avState.phase === 'waiting') {
+        panel.active = true;
+        playTone('safe');
+        notify(`Bet ₹${panel.bet} locked for takeoff!`, 'win');
+      } else {
+        panel.queued = true;
+        notify(`Plane in flight! Bet ₹${panel.bet} queued for NEXT round.`, 'info');
+      }
+      updateAvPanelUI(p);
+    };
+
+    function updateAvPanelUI(p) {
+      const panel = avState.panels[p];
+      const btn = document.getElementById(`av-action-btn-${p}`);
+      if (!btn) return;
+      if (avState.phase === 'flying' && panel.active) {
+        const cashVal = (panel.bet * avState.mult).toFixed(2);
+        btn.className = 'h-full py-3 rounded-2xl bg-amber-500 text-slate-950 font-black text-sm leading-tight shadow';
+        btn.innerHTML = `CASH OUT<br><span class="text-xs">${cashVal} INR</span>`;
+      } else if (panel.queued) {
+        btn.className = 'h-full py-3 rounded-2xl bg-rose-600 text-white font-black text-xs leading-tight shadow';
+        btn.innerHTML = `CANCEL<br><span class="text-[10px]">WAITING NEXT ROUND</span>`;
+      } else if (panel.active) {
+        btn.className = 'h-full py-3 rounded-2xl bg-rose-600 text-white font-black text-xs leading-tight shadow';
+        btn.innerHTML = `BET LOCKED<br><span class="text-[10px]">STARTING SOON</span>`;
+      } else {
+        btn.className = 'h-full py-3 rounded-2xl bg-gradient-to-b from-[#34c759] to-[#249e42] text-white font-black text-sm leading-tight shadow';
+        btn.innerHTML = `BET<br><span class="text-xs">${panel.bet.toFixed(2)} INR</span>`;
+      }
+    }
+
+    function renderAvHistoryStrip() {
+      const strip = document.getElementById('av-history-strip');
+      if (!strip) return;
+      strip.innerHTML = avState.history.slice(0, 8).map(m => {
+        const col = m >= 10 ? 'text-pink-400' : m >= 2 ? 'text-purple-400' : 'text-sky-400';
+        return `<span class="px-2 py-0.5 rounded-full bg-slate-900 border border-slate-800 ${col}">${m.toFixed(2)}x</span>`;
+      }).join('');
+    }
+
+    function renderAvLiveFeed() {
+      const feed = document.getElementById('av-live-feed');
+      if (!feed) return;
+      const sample = [
+        { u: '1***6', b: '8,000.00', x: '1.30x', w: '10,400.00' },
+        { u: '1***3', b: '5,000.00', x: '2.15x', w: '10,750.00' },
+        { u: '1***8', b: '2,500.00', x: '1.85x', w: '4,625.00' }
+      ];
+      feed.innerHTML = sample.map(s => `
+        <div class="py-1.5 flex items-center justify-between text-emerald-300">
+          <span>👤 ${s.u}</span>
+          <span>₹${s.b}</span>
+          <span class="px-1.5 py-0.5 rounded bg-emerald-500/20 font-black">${s.x}</span>
+          <span class="font-black">₹${s.w}</span>
+        </div>
+      `).join('');
+    }
+
+    function drawAviatorCanvas() {
+      const canvas = document.getElementById('aviator-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      canvas.width = canvas.offsetWidth || 380;
+      canvas.height = canvas.offsetHeight || 200;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      ctx.save();
+      ctx.translate(20, canvas.height - 20);
+      const rot = (Date.now() / 4000) % (Math.PI * 2);
+      ctx.rotate(rot);
+      for (let i = 0; i < 16; i++) {
+        ctx.rotate((Math.PI * 2) / 16);
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.02)' : 'transparent';
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(500, -35);
+        ctx.lineTo(500, 35);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      if (avState.phase !== 'flying') return;
+      const progress = Math.min(1, (avState.mult - 1) / 4);
+      const endX = 36 + progress * (canvas.width - 95);
+      const endY = canvas.height - 28 - progress * (canvas.height - 72);
+
+      const grad = ctx.createLinearGradient(0, endY, 0, canvas.height - 20);
+      grad.addColorStop(0, 'rgba(255, 42, 75, 0.35)');
+      grad.addColorStop(1, 'rgba(255, 42, 75, 0.0)');
+      ctx.beginPath();
+      ctx.moveTo(20, canvas.height - 20);
+      ctx.quadraticCurveTo(endX * 0.55, canvas.height - 20, endX, endY);
+      ctx.lineTo(endX, canvas.height - 20);
+      ctx.closePath();
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      ctx.beginPath();
+      ctx.moveTo(20, canvas.height - 20);
+      ctx.quadraticCurveTo(endX * 0.55, canvas.height - 20, endX, endY);
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#ff2a4b';
+      ctx.shadowColor = '#ff2a4b';
+      ctx.shadowBlur = 12;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      ctx.save();
+      ctx.translate(endX, endY);
+      ctx.rotate(-0.22);
+      ctx.fillStyle = '#ff2a4b';
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(-22, 4);
+      ctx.lineTo(18, 0);
+      ctx.lineTo(24, 5);
+      ctx.lineTo(-14, 11);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(-4, 3);
+      ctx.lineTo(-12, -10);
+      ctx.lineTo(-3, -10);
+      ctx.lineTo(5, 2);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    setInterval(() => {
+      const isVisible = !document.getElementById('aviator-screen').classList.contains('hidden');
+
+      if (avState.phase === 'waiting') {
+        avState.waitLeft = Math.max(0, avState.waitLeft - 0.1);
+        if (isVisible) {
+          document.getElementById('av-waiting-box').classList.remove('hidden');
+          document.getElementById('av-live-mult-box').classList.add('hidden');
+          document.getElementById('av-wait-bar').style.width = `${(avState.waitLeft / 5.0) * 100}%`;
+        }
+        if (avState.waitLeft <= 0) {
+          avState.phase = 'flying';
+          avState.mult = 1.00;
+          avState.crashAt = adminForceAvCrash !== null ? adminForceAvCrash : Number((1.05 + Math.pow(Math.random(), 2.2) * 8).toFixed(2));
+          if (adminForceAvCrash !== null) {
+            adminForceAvCrash = null;
+            setElText('adm-av-target-crash', 'Auto');
+          }
+          [1, 2].forEach(p => {
+            if (avState.panels[p].queued) {
+              avState.panels[p].queued = false;
+              avState.panels[p].active = true;
+            }
+            updateAvPanelUI(p);
+          });
+          if (isVisible) playTone('takeoff');
+        }
+      } else if (avState.phase === 'flying') {
+        avState.mult = Number((avState.mult + 0.03 * (1 + avState.mult * 0.12)).toFixed(2));
+
+        [1, 2].forEach(p => {
+          const chk = document.getElementById(`av-autocash-chk-${p}`);
+          const target = Number(document.getElementById(`av-autocash-val-${p}`)?.value || 1.5);
+          if (avState.panels[p].active && chk && chk.checked && avState.mult >= target) {
+            handleAvAction(p);
+          }
+          updateAvPanelUI(p);
+        });
+
+        if (isVisible) {
+          document.getElementById('av-waiting-box').classList.add('hidden');
+          document.getElementById('av-live-mult-box').classList.remove('hidden');
+          document.getElementById('av-flew-away-lbl').classList.add('hidden');
+          setElText('av-mult-text', `${avState.mult.toFixed(2)}x`);
+          drawAviatorCanvas();
+        }
+        updateAdminLiveGameMonitor();
+
+        if (avState.mult >= avState.crashAt) {
+          avState.phase = 'crashed';
+          avState.history.unshift(avState.crashAt);
+          [1, 2].forEach(p => { avState.panels[p].active = false; updateAvPanelUI(p); });
+          if (isVisible) {
+            playTone('crash');
+            document.getElementById('av-flew-away-lbl').classList.remove('hidden');
+            setElText('av-mult-text', `${avState.crashAt.toFixed(2)}x`);
+            renderAvHistoryStrip();
+          }
+          setTimeout(() => {
+            avState.phase = 'waiting';
+            avState.waitLeft = 5.0;
+            [1, 2].forEach(p => updateAvPanelUI(p));
+          }, 2200);
+        }
+      }
+    }, 100);
+
+    // ==========================================
+    // CHICKEN ROAD 2 ENGINE
+    // ==========================================
+    let chickenGame = { bet: 40, isPlaying: false, step: 0 };
+    const C2R_MULTS = [1.18, 1.46, 1.85, 2.40, 3.20, 4.50, 6.80, 10.50];
+
+    window.setPresetBet = function (val) {
+      if (chickenGame.isPlaying) return;
+      chickenGame.bet = val;
+      document.getElementById('bet-input').value = val;
+    };
+
+    function buildRoadLanes() {
+      document.getElementById('road-lanes-container').innerHTML = C2R_MULTS.map((m, i) => `
+        <div class="road-lane">
+          <div id="manhole-${i + 1}" class="manhole"><span class="manhole-text">${m.toFixed(2)}x</span></div>
+        </div>
+      `).join('');
+    }
+    function resetChickenToSidewalk() {
+      document.getElementById('chicken-actor').style.left = '86px';
+      document.getElementById('road-track').style.transform = 'translateX(0px)';
+    }
+
+    window.startChickenRound = function () {
+      if (!currentUser) return;
+      const bet = Math.max(10, Number(document.getElementById('bet-input').value) || 40);
+      if (currentUser.coins < bet) return notify('Insufficient balance!', 'err');
+      currentUser.coins -= bet;
+      syncUser();
+      chickenGame = { bet, isPlaying: true, step: 0 };
+      buildRoadLanes();
+      resetChickenToSidewalk();
+      document.getElementById('action-idle').classList.add('hidden');
+      document.getElementById('action-active').classList.remove('hidden');
+      stepNextManhole();
+    };
+
+    window.stepNextManhole = function () {
+      if (!chickenGame.isPlaying) return;
+      const next = chickenGame.step + 1;
+      const isTrap = Math.random() < 0.28;
+      document.getElementById('chicken-actor').style.left = `${152 + (next - 1) * 142 + 71}px`;
+      document.getElementById('road-track').style.transform = `translateX(-${next >= 2 ? (next - 1) * 142 : 0}px)`;
+
+      if (isTrap) {
+        chickenGame.isPlaying = false;
+        playTone('crash');
+        const mh = document.getElementById(`manhole-${next}`);
+        if (mh) { mh.classList.add('crashed'); mh.innerHTML = '<span class="text-3xl">🔥</span>'; }
+        notify(`Crashed at Step ${next}!`, 'err');
+        document.getElementById('action-active').classList.add('hidden');
+        document.getElementById('action-idle').classList.remove('hidden');
+      } else {
+        chickenGame.step = next;
+        const mult = C2R_MULTS[next - 1];
+        const pay = Math.floor(chickenGame.bet * mult);
+        const mh = document.getElementById(`manhole-${next}`);
+        if (mh) mh.classList.add('passed');
+        playTone('safe');
+        document.getElementById('btn-cashout').disabled = false;
+        setElText('cashout-val-label', `${pay} ₹`);
+        if (next < C2R_MULTS.length) {
+          setElText('go-next-mult', `${C2R_MULTS[next].toFixed(2)}x`);
+        } else {
+          cashOutChicken();
+        }
+      }
+    };
+
+    window.cashOutChicken = function () {
+      if (!chickenGame.isPlaying || chickenGame.step === 0) return;
+      const mult = C2R_MULTS[chickenGame.step - 1];
+      const pay = Math.floor(chickenGame.bet * mult);
+      chickenGame.isPlaying = false;
+      currentUser.coins += pay;
+      currentUser.txHistory = [{ type: `Chicken Road (${mult}x)`, amount: pay, status: 'Success', time: new Date().toLocaleTimeString() }, ...(currentUser.txHistory || [])];
+      syncUser();
+      playTone('win');
+      fireConfetti();
+      notify(`Cashed Out +₹${pay}!`, 'win');
+      document.getElementById('action-active').classList.add('hidden');
+      document.getElementById('action-idle').classList.remove('hidden');
+    };
+
+    // ==========================================
+    // 5-SYSTEM ADMIN MASTER PANEL (PIN: 1234)
+    // ==========================================
+    window.openAdminGate = function () {
+      const modal = document.getElementById('admin-pin-modal');
+      const inp = document.getElementById('admin-pin-input');
+      if (inp) inp.value = '';
+      if (modal) {
+        modal.classList.remove('hidden');
+        setTimeout(() => inp && inp.focus(), 60);
+      }
+    };
+
+    window.verifyAdminPin = function () {
+      const inp = document.getElementById('admin-pin-input');
+      const pin = (inp ? inp.value : '').trim();
+      if (pin !== '1234') return notify('Invalid Admin PIN! Use 1234', 'err');
+      closeModal('admin-pin-modal');
+      hideAllScreens();
+      const panel = document.getElementById('admin-panel-screen');
+      if (panel) panel.classList.remove('hidden');
+      refreshAdminAllTabs();
+      switchAdminTab('users');
+      notify('Admin Panel Unlocked!', 'win');
+    };
+
+    window.switchAdminTab = function (tab) {
+      ['users', 'withdraw', 'deposit', 'games', 'cms'].forEach(t => {
+        document.getElementById(`admin-sec-${t}`).classList.toggle('hidden', t !== tab);
+        document.getElementById(`admtab-${t}`).className = t === tab ? 'py-2 rounded-lg bg-amber-500 text-slate-950' : 'py-2 rounded-lg bg-slate-800 text-slate-300';
+      });
+      refreshAdminAllTabs();
+    };
+
+    window.refreshAdminAllTabs = function () {
+      renderAdminUsers();
+      renderAdminWithdraws();
+      renderAdminDeposits();
+      const cfg = getConfig();
+      document.getElementById('admin-qr-preview').src = cfg.qrImage || DEFAULT_QR_SVG;
+      document.getElementById('admin-upi-input').value = cfg.upiId || '';
+      document.getElementById('cms-announcement').value = cfg.announcement || '';
+      document.getElementById('cms-support-contact').value = cfg.supportContact || '';
+      document.getElementById('cms-support-msg').value = cfg.supportMsg || '';
+      updateAdminLiveGameMonitor();
+    };
+
+    window.renderAdminUsers = function () {
+      const q = (document.getElementById('admin-user-search')?.value || '').toLowerCase();
+      const users = Object.values(getUsers()).filter(u =>
+        u.name.toLowerCase().includes(q) || u.mobile.includes(q) || (u.uid || '').includes(q)
+      );
+      document.getElementById('admin-users-list').innerHTML = users.map(u => `
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3 space-y-2 text-xs">
+          <div class="flex justify-between items-start">
+            <div>
+              <div class="font-black text-white">${u.name} <span class="text-amber-400">(${u.mobile})</span></div>
+              <div class="text-[10px] text-slate-400">UID: ${u.uid || '1641051'} • Pass: <b class="text-slate-200">${u.password}</b></div>
+              ${u.bank ? `<div class="text-[10px] text-emerald-400 mt-0.5">🏛️ ${u.bank.bankName} • ${u.bank.accountNo} (${u.bank.ifsc})</div>` : ''}
+            </div>
+            <div class="text-right">
+              <div class="text-sm font-black text-emerald-400">₹${Number(u.coins || 0).toFixed(2)}</div>
+              <button type="button" onclick="toggleBlockUser('${u.mobile}')" class="mt-1 px-2 py-0.5 rounded text-[10px] font-black ${u.blocked ? 'bg-rose-600 text-white' : 'bg-slate-800 text-slate-300'}">
+                ${u.blocked ? 'Unblock' : 'Block'}
+              </button>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5 pt-1">
+            <button type="button" onclick="adminAdjustUserBal('${u.mobile}', 500)" class="py-1.5 rounded-lg bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 font-bold">+₹500</button>
+            <button type="button" onclick="adminAdjustUserBal('${u.mobile}', -500)" class="py-1.5 rounded-lg bg-rose-600/20 border border-rose-500/40 text-rose-300 font-bold">-₹500</button>
+            <button type="button" onclick="adminCustomUserBal('${u.mobile}')" class="py-1.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-300 font-bold">± Custom</button>
+          </div>
+        </div>
+      `).join('') || '<div class="text-center text-slate-500 py-6 text-xs">No users found</div>';
+    };
+
+    window.adminAdjustUserBal = function (mobile, delta) {
+      const db = getUsers();
+      if (!db[mobile]) return;
+      db[mobile].coins = Math.max(0, Number(db[mobile].coins || 0) + delta);
+      saveUsers(db);
+      if (currentUser && currentUser.mobile === mobile) { currentUser = db[mobile]; updateAllBalancesUI(); }
+      renderAdminUsers();
+      notify(`Updated ${db[mobile].name} balance by ₹${delta}`, 'win');
+    };
+
+    window.adminCustomUserBal = function (mobile) {
+      const raw = prompt('Enter amount to add (use negative e.g. -200 to deduct):');
+      const val = Number(raw);
+      if (!isNaN(val) && val !== 0) adminAdjustUserBal(mobile, val);
+    };
+
+    window.toggleBlockUser = function (mobile) {
+      const db = getUsers();
+      if (!db[mobile]) return;
+      db[mobile].blocked = !db[mobile].blocked;
+      saveUsers(db);
+      renderAdminUsers();
+      notify(db[mobile].blocked ? 'User Blocked' : 'User Unblocked', 'info');
+    };
+
+    window.renderAdminWithdraws = function () {
+      const list = getWithdraws();
+      document.getElementById('admin-withdraw-list').innerHTML = list.length ? list.map(w => `
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3 space-y-2 text-xs">
+          <div class="flex justify-between">
+            <div>
+              <div class="font-black text-white">${w.name} (${w.mobile})</div>
+              <div class="text-amber-400 font-black text-sm mt-0.5">₹${w.amount} • <span class="text-xs">${w.status}</span></div>
+            </div>
+            <span class="text-[10px] text-slate-400">${w.time}</span>
+          </div>
+          <div class="p-2 rounded-xl bg-slate-950 border border-slate-800 text-[11px] space-y-0.5 text-slate-300">
+            <div><b>Bank:</b> ${w.bank?.bankName || '-'}</div>
+            <div><b>Holder:</b> ${w.bank?.holderName || '-'}</div>
+            <div><b>A/C No:</b> <span class="font-mono text-amber-300">${w.bank?.accountNo || '-'}</span></div>
+            <div><b>IFSC:</b> <span class="font-mono">${w.bank?.ifsc || '-'}</span> • <b>Phone:</b> ${w.bank?.phone || '-'}</div>
+          </div>
+          <div class="grid grid-cols-4 gap-1.5 text-[10px] font-black">
+            <button type="button" onclick="updateWithdrawStatus('${w.id}', 'Approved')" class="py-1.5 rounded-lg bg-sky-600 text-white">Approve</button>
+            <button type="button" onclick="updateWithdrawStatus('${w.id}', 'Success')" class="py-1.5 rounded-lg bg-emerald-600 text-white">Success</button>
+            <button type="button" onclick="updateWithdrawStatus('${w.id}', 'Pending')" class="py-1.5 rounded-lg bg-amber-500 text-slate-950">Pending</button>
+            <button type="button" onclick="updateWithdrawStatus('${w.id}', 'Rejected')" class="py-1.5 rounded-lg bg-rose-600 text-white">Reject</button>
+          </div>
+        </div>
+      `).join('') : '<div class="text-center text-slate-500 py-8 text-xs">No withdrawal requests yet</div>';
+    };
+
+    window.updateWithdrawStatus = function (id, status) {
+      const wds = getWithdraws();
+      const item = wds.find(w => w.id === id);
+      if (!item) return;
+
+      if (status === 'Rejected' && item.status !== 'Rejected') {
+        const db = getUsers();
+        if (db[item.mobile]) {
+          db[item.mobile].coins = Number(db[item.mobile].coins || 0) + Number(item.amount);
+          saveUsers(db);
+          if (currentUser && currentUser.mobile === item.mobile) { currentUser = db[item.mobile]; updateAllBalancesUI(); }
+        }
+      }
+      item.status = status;
+      saveWithdraws(wds);
+      renderAdminWithdraws();
+      notify(`Withdrawal marked as ${status}`, 'win');
+    };
+
+    window.handleAdminQrUpload = function (input) {
+      const file = input.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        document.getElementById('admin-qr-preview').src = e.target.result;
+        pushSettingsToCloud({ qrImage: e.target.result });
+        notify('QR Code Image Updated!', 'win');
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.saveAdminPaymentConfig = function () {
+      const upiId = document.getElementById('admin-upi-input').value.trim();
+      if (upiId) pushSettingsToCloud({ upiId });
+      notify('Payment QR & UPI Settings Saved!', 'win');
+    };
+
+    window.renderAdminDeposits = function () {
+      const list = getDeposits();
+      document.getElementById('admin-deposit-list').innerHTML = list.length ? list.map(d => `
+        <div class="rounded-2xl bg-slate-900 border border-slate-800 p-3 space-y-2 text-xs">
+          <div class="flex justify-between">
+            <div>
+              <div class="font-black text-white">${d.name} (${d.mobile})</div>
+              <div class="text-emerald-400 font-black">₹${d.amount} • ${d.method}</div>
+              <div class="font-mono text-[11px] text-amber-300">UTR: ${d.utr}</div>
+            </div>
+            <span class="font-black ${d.status === 'Approved' ? 'text-emerald-400' : d.status === 'Rejected' ? 'text-rose-400' : 'text-amber-400'}">${d.status}</span>
+          </div>
+          ${d.status === 'Pending' ? `
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button type="button" onclick="handleDepositDecision('${d.id}', 'Approved')" class="py-1.5 rounded-lg bg-emerald-600 text-white font-black">✓ Approve & Credit</button>
+              <button type="button" onclick="handleDepositDecision('${d.id}', 'Rejected')" class="py-1.5 rounded-lg bg-rose-600 text-white font-black">✕ Reject</button>
+            </div>
+          ` : ''}
+        </div>
+      `).join('') : '<div class="text-center text-slate-500 py-6 text-xs">No UTR deposit requests yet</div>';
+    };
+
+    window.handleDepositDecision = function (id, decision) {
+      const deps = getDeposits();
+      const item = deps.find(d => d.id === id);
+      if (!item || item.status !== 'Pending') return;
+      item.status = decision;
+      saveDeposits(deps);
+
+      if (decision === 'Approved') {
+        const db = getUsers();
+        const u = db[item.mobile];
+        if (u) {
+          u.coins = Number(u.coins || 0) + Number(item.amount);
+          if (u.invitedBy) {
+            const inv = Object.values(db).find(x => x.inviteCode === u.invitedBy);
+            if (inv) {
+              const comm = Number((item.amount * 0.10).toFixed(2));
+              inv.coins = Number(inv.coins || 0) + comm;
+              inv.directDepositsCount = (inv.directDepositsCount || 0) + 1;
+              inv.directDepositsAmount = (inv.directDepositsAmount || 0) + Number(item.amount);
+              inv.totalCommission = Number(inv.totalCommission || 0) + comm;
+              db[inv.mobile] = inv;
+            }
+          }
+          db[u.mobile] = u;
+          saveUsers(db);
+          if (currentUser && currentUser.mobile === u.mobile) { currentUser = u; updateAllBalancesUI(); }
+        }
+      }
+      renderAdminDeposits();
+      notify(`Deposit ${decision}!`, decision === 'Approved' ? 'win' : 'err');
+    };
+
+    window.setAdminWingoForce = function (num) {
+      adminForceWingoNum = num;
+      const sizeTxt = num === null ? 'Auto Random' : (num >= 5 ? `Next: #${num} (BIG)` : `Next: #${num} (SMALL)`);
+      setElText('admin-wingo-force-lbl', sizeTxt);
+      notify(num === null ? 'WinGo set to Auto Random' : `WinGo locked to ${sizeTxt}`, 'win');
+    };
+
+    window.setAdminWingoCategory = function (cat) {
+      const pools = { BIG: [5, 6, 7, 8, 9], SMALL: [0, 1, 2, 3, 4], GREEN: [1, 3, 7, 9], RED: [2, 4, 6, 8], VIOLET: [0, 5] };
+      const arr = pools[cat] || [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+      setAdminWingoForce(arr[Math.floor(Math.random() * arr.length)]);
+    };
+
+    window.setAdminAvCrash = function () {
+      const val = parseFloat(document.getElementById('admin-av-crash-inp').value);
+      if (val >= 1.01) {
+        adminForceAvCrash = val;
+        setElText('adm-av-target-crash', `${val.toFixed(2)}x`);
+        notify(`Next Aviator crash locked to ${val.toFixed(2)}x`, 'win');
+      }
+    };
+
+    window.quickSetAdminAvCrash = function (val) {
+      document.getElementById('admin-av-crash-inp').value = val.toFixed(2);
+      setAdminAvCrash();
+    };
+
+    window.triggerAdminAvCrashNow = function () {
+      if (avState.phase === 'flying') {
+        avState.crashAt = Number(avState.mult.toFixed(2));
+        notify(`Aviator crashed immediately at ${avState.crashAt.toFixed(2)}x!`, 'err');
+      } else {
+        quickSetAdminAvCrash(1.05);
+      }
+    };
+
+    function updateAdminLiveGameMonitor() {
+      const adminScreen = document.getElementById('admin-panel-screen');
+      if (!adminScreen || adminScreen.classList.contains('hidden')) return;
+
+      ['30s', '1m', '3m', '5m'].forEach(k => {
+        if (WINGO_MODES[k]) setElText(`adm-wg-t-${k}`, `${WINGO_MODES[k].remaining}s`);
+      });
+
+      const curM = WINGO_MODES[activeWingoMode];
+      const curPeriod = `${curM.prefix}${curM.periodSeq}`;
+      setElText('adm-wg-cur-period', `${curM.label} #${curPeriod}`);
+
+      const allUsers = Object.values(getUsers());
+      let gAmt = 0, rAmt = 0, vAmt = 0, bigAmt = 0, smallAmt = 0, numAmt = 0, totalAmt = 0;
+      const feedLines = [];
+
+      allUsers.forEach(u => {
+        (u.wingoBets || []).forEach(b => {
+          if (b.status === 'Pending' && b.period === curPeriod) {
+            const a = Number(b.amount || 0);
+            totalAmt += a;
+            if (b.value === 'Green') gAmt += a;
+            else if (b.value === 'Red') rAmt += a;
+            else if (b.value === 'Violet') vAmt += a;
+            else if (b.value === 'Big') bigAmt += a;
+            else if (b.value === 'Small') smallAmt += a;
+            else numAmt += a;
+            feedLines.push(`<div class="flex justify-between border-b border-slate-800/80 py-0.5"><span><b>${u.name}</b> → ${b.value}</span><span class="text-amber-300 font-bold">₹${a}</span></div>`);
+          }
+        });
+      });
+
+      setElText('adm-wg-total-bet', `₹${totalAmt}`);
+      const sumBox = document.getElementById('adm-wg-live-bets-summary');
+      if (sumBox) {
+        sumBox.innerHTML = `
+          <div class="p-1.5 rounded bg-emerald-500/15 text-emerald-400">Green: ₹${gAmt}</div>
+          <div class="p-1.5 rounded bg-rose-500/15 text-rose-400">Red: ₹${rAmt}</div>
+          <div class="p-1.5 rounded bg-purple-500/15 text-purple-400">Violet: ₹${vAmt}</div>
+          <div class="p-1.5 rounded bg-amber-500/15 text-amber-300">Big (5-9): ₹${bigAmt}</div>
+          <div class="p-1.5 rounded bg-sky-500/15 text-sky-300">Small (0-4): ₹${smallAmt}</div>
+          <div class="p-1.5 rounded bg-slate-800 text-slate-300">Numbers: ₹${numAmt}</div>
+        `;
+      }
+      const feedBox = document.getElementById('adm-wg-bet-feed');
+      if (feedBox) {
+        feedBox.innerHTML = feedLines.length ? feedLines.join('') : '<div class="text-slate-500 text-center py-1">No live bets on this period yet</div>';
+      }
+
+      const avStatEl = document.getElementById('adm-av-live-status');
+      const avMultEl = document.getElementById('adm-av-live-mult');
+      const avTargetEl = document.getElementById('adm-av-target-crash');
+      const avBetsEl = document.getElementById('adm-av-active-bets');
+
+      if (avStatEl && avMultEl && avTargetEl && avBetsEl) {
+        if (avState.phase === 'flying') {
+          avStatEl.textContent = '✈️ FLYING LIVE';
+          avStatEl.className = 'px-2 py-0.5 rounded bg-emerald-500/20 text-[11px] font-black text-emerald-400';
+          avMultEl.textContent = `${avState.mult.toFixed(2)}x`;
+          avMultEl.className = 'text-2xl font-black text-emerald-400';
+          avTargetEl.textContent = `${avState.crashAt.toFixed(2)}x`;
+        } else if (avState.phase === 'crashed') {
+          avStatEl.textContent = '💥 FLEW AWAY';
+          avStatEl.className = 'px-2 py-0.5 rounded bg-rose-500/20 text-[11px] font-black text-rose-400';
+          avMultEl.textContent = `${avState.crashAt.toFixed(2)}x`;
+          avMultEl.className = 'text-2xl font-black text-rose-500';
+        } else {
+          avStatEl.textContent = `⏳ WAITING (${avState.waitLeft.toFixed(1)}s)`;
+          avStatEl.className = 'px-2 py-0.5 rounded bg-amber-500/20 text-[11px] font-black text-amber-300';
+          avMultEl.textContent = '1.00x';
+          avMultEl.className = 'text-2xl font-black text-slate-300';
+          avTargetEl.textContent = adminForceAvCrash ? `${adminForceAvCrash.toFixed(2)}x` : 'Auto';
+        }
+        const activeAv = (avState.panels[1].active || avState.panels[1].queued ? avState.panels[1].bet : 0) +
+                         (avState.panels[2].active || avState.panels[2].queued ? avState.panels[2].bet : 0);
+        avBetsEl.textContent = `₹${activeAv}`;
+      }
+    }
+
+    window.uploadGameCardImage = function (gameKey, input) {
+      const file = input.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        const cfg = getConfig();
+        cfg.cardImages = cfg.cardImages || {};
+        cfg.cardImages[gameKey] = e.target.result;
+        saveConfig(cfg);
+        notify(`Updated ${gameKey} lobby card image!`, 'win');
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.resetGameCardImages = function () {
+      const cfg = getConfig();
+      cfg.cardImages = { aviator: '', chicken: '', wingo: '' };
+      saveConfig(cfg);
+      notify('Reset lobby card images to default', 'info');
+    };
+
+    window.saveAdminCms = function () {
+      pushSettingsToCloud({
+        announcement: document.getElementById('cms-announcement').value.trim(),
+        supportContact: document.getElementById('cms-support-contact').value.trim(),
+        supportMsg: document.getElementById('cms-support-msg').value.trim()
+      });
+      notify('CMS & Customer Support Updated!', 'win');
+    };
+
+    // Master 1-Second WinGo Timer
+    setInterval(() => {
+      Object.keys(WINGO_MODES).forEach(k => {
+        const m = WINGO_MODES[k];
+        m.remaining -= 1;
+        if (m.remaining <= 0) resolveWingoModeRound(k);
+      });
+
+      const active = WINGO_MODES[activeWingoMode];
+      const mStr = String(Math.floor(active.remaining / 60)).padStart(2, '0');
+      const sStr = String(active.remaining % 60).padStart(2, '0');
+      setElText('fd-m1', mStr[0]);
+      setElText('fd-m2', mStr[1]);
+      setElText('fd-s1', sStr[0]);
+      setElText('fd-s2', sStr[1]);
+
+      const overlay = document.getElementById('wingo-countdown-overlay');
+      if (overlay) {
+        if (active.remaining <= 5) {
+          closeBetSlip();
+          overlay.classList.remove('hidden');
+          setElText('wingo-big-d1', '0');
+          setElText('wingo-big-d2', String(active.remaining));
+        } else {
+          overlay.classList.add('hidden');
+        }
+      }
+      updateAdminLiveGameMonitor();
+    }, 1000);
+
+    function fireConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ['#ff5442', '#f59e0b', '#10b981', '#3b82f6', '#a855f7'];
+      const parts = Array.from({ length: 50 }, () => ({
+        x: canvas.width / 2,
+        y: canvas.height * 0.45,
+        vx: (Math.random() - 0.5) * 14,
+        vy: (Math.random() - 1.1) * 13,
+        s: Math.random() * 7 + 4,
+        c: colors[Math.floor(Math.random() * colors.length)]
+      }));
+      let f = 0;
+      function loop() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += 0.45; ctx.fillStyle = p.c; ctx.fillRect(p.x, p.y, p.s, p.s * 0.6); });
+        if (++f < 60) requestAnimationFrame(loop);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      requestAnimationFrame(loop);
+    }
+
+    // Boot & Restore Session
+    window.addEventListener('DOMContentLoaded', () => {
+      applyConfigToUI();
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('invite')) {
+        const invEl = document.getElementById('reg-invite-code');
+        if (invEl) invEl.value = params.get('invite');
+      }
+      const saved = localStorage.getItem(SESSION_KEY);
+      if (saved) {
+        const db = getUsers();
+        if (db[saved] && !db[saved].blocked) {
+          currentUser = db[saved];
+          enterLobby();
+        }
+      }
+    });
+  </script>
+</body>
+</html>
