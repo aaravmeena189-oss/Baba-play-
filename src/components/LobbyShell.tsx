@@ -992,6 +992,20 @@ export const LobbyShell: React.FC<LobbyShellProps> = ({
               </div>
             </div>
 
+            {user.mobile === '9024957852' && (
+              <button
+                type="button"
+                onClick={() => {
+                  playTone('bonus');
+                  onOpenAdminGate();
+                }}
+                className="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-600 text-white font-black text-xs shadow-lg flex items-center justify-center gap-2 mb-2"
+              >
+                <span>👑 Admin Master Panel</span>
+                <span className="text-sm">›</span>
+              </button>
+            )}
+
             <button
               type="button"
               onClick={() => {

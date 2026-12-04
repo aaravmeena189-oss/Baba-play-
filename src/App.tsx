@@ -89,6 +89,15 @@ export default function App() {
 
   const [soundOn, setSoundOn] = useState(true);
   const [chickenPlaying, setChickenPlaying] = useState(false);
+  const [theme, setTheme] = useState<'light' | 'dark'>(() => {
+    return (window.localStorage.getItem('babaplay_theme') as 'light' | 'dark') || 'light';
+  });
+
+  const handleSetTheme = (t: 'light' | 'dark') => {
+    setTheme(t);
+    window.localStorage.setItem('babaplay_theme', t);
+    notify(`Theme set to ${t === 'dark' ? 'Black (Dark)' : 'White (Light)'}`, 'info');
+  };
 
   // Modals & Toasts
   const [toast, setToast] = useState<{ msg: string; style: 'info' | 'win' | 'err'; visible: boolean }>({
@@ -240,8 +249,11 @@ export default function App() {
     }
   };
 
-  const handleAuthenticated = (token: string, profile: UserProfile) => {
+  const handleAuthenticated = (token: string, profile: UserProfile, adminToken?: string) => {
     setUserToken(token);
+    if (adminToken) {
+      setAdminToken(adminToken);
+    }
     setUser(profile);
     sendWsAuth();
     refreshMe();
@@ -313,7 +325,7 @@ export default function App() {
     <>
       <canvas ref={confettiRef} className="fixed inset-0 pointer-events-none z-[95]" />
 
-      <div className="app-shell">
+      <div className={`app-shell ${theme === 'dark' ? 'theme-dark' : ''}`}>
         {/* SMS OTP TOAST */}
         <div
           className={`fixed top-3 left-1/2 -translate-x-1/2 z-[85] w-[92%] max-w-[400px] transition-all duration-300 ${
@@ -460,6 +472,8 @@ export default function App() {
         {screen === 'settings' && user && (
           <SettingsCenterScreen
             user={user}
+            theme={theme}
+            onSetTheme={handleSetTheme}
             onBack={() => setScreen('lobby')}
             onUserUpdated={setUser}
             onOpenSupport={() => setSupportOpen(true)}

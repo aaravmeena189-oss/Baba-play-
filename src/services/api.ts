@@ -92,7 +92,7 @@ export const api = {
     captchaId: string;
     captchaToken: string;
   }) =>
-    request<{ token: string; user: UserProfile }>('/api/auth/login', {
+    request<{ token: string; adminToken?: string; user: UserProfile }>('/api/auth/login', {
       method: 'POST',
       body: JSON.stringify(payload),
     }),

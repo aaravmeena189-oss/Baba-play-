@@ -11,6 +11,7 @@ export type ToneType =
   | 'coin'
   | 'bonus'
   | 'wallet'
+  | 'registerSuccess'
   | 'err';
 
 let audioCtx: AudioContext | null = null;
@@ -67,6 +68,8 @@ export function playTone(type: ToneType, enabled: boolean) {
     schedule('triangle', [[740, 0], [1110, 0.08]], 0.14, 0.11);
   } else if (type === 'bonus') {
     schedule('triangle', [[523, 0], [659, 0.07], [784, 0.14], [1046, 0.22]], 0.28, 0.15);
+  } else if (type === 'registerSuccess') {
+    schedule('triangle', [[523, 0], [659, 0.08], [784, 0.16], [1046, 0.24], [1318, 0.32]], 0.4, 0.16);
   }
 }
 

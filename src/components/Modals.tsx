@@ -61,64 +61,180 @@ export const HistoryModal: React.FC<{
   deposits: DepositRecord[];
   withdraws: WithdrawRecord[];
   onClose: () => void;
-}> = ({ type, user, deposits, withdraws, onClose }) => {
-  const title =
-    type === 'deposit'
-      ? '📥 My Deposit History'
-      : type === 'withdraw'
-      ? '📤 My Withdrawal History'
-      : '📊 Game & Transaction History';
+  notify?: (msg: string, style?: 'info' | 'win' | 'err') => void;
+}> = ({ type, user, deposits, withdraws, onClose, notify }) => {
+  const [activeView, setActiveView] = useState<'deposit' | 'withdraw' | 'tx' | 'game'>(
+    type === 'deposit' ? 'deposit' : type === 'withdraw' ? 'withdraw' : type === 'tx' ? 'tx' : 'game',
+  );
+  const [statusFilter, setStatusFilter] = useState('All');
+  const [channelFilter, setChannelFilter] = useState('All');
+
+  const copyText = (txt: string) => {
+    navigator.clipboard?.writeText(txt);
+    notify?.('Copied to clipboard!', 'win');
+  };
+
+  const filteredDeposits = deposits.filter((d) => {
+    if (statusFilter !== 'All' && d.status !== statusFilter) return false;
+    if (channelFilter !== 'All' && d.method !== channelFilter) return false;
+    return true;
+  });
+
+  const filteredWithdraws = withdraws.filter((w) => {
+    if (statusFilter !== 'All' && w.status !== statusFilter) return false;
+    if (channelFilter !== 'All' && w.channel !== channelFilter) return false;
+    return true;
+  });
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
-      <div className="w-full max-w-[370px] rounded-2xl bg-white text-slate-900 p-4 space-y-3 max-h-[80dvh] flex flex-col">
-        <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-          <span className="text-sm font-black text-slate-900">{title}</span>
-          <button type="button" onClick={onClose} className="text-slate-400 font-bold">
+    <div className="fixed inset-0 z-50 bg-black/85 flex items-center justify-center p-3 sm:p-4">
+      <div className="w-full max-w-[420px] rounded-3xl bg-[#f7f8ff] text-slate-900 overflow-hidden shadow-2xl flex flex-col max-h-[90dvh]">
+        {/* Header */}
+        <div className="coral-grad text-white px-4 py-3.5 flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-8 h-8 rounded-full flex items-center justify-center text-xl font-bold active:bg-white/15"
+            >
+              ‹
+            </button>
+            <h2 className="text-base font-extrabold tracking-wide">
+              {activeView === 'deposit' ? 'Deposit history' : activeView === 'withdraw' ? 'Withdrawal history' : 'Transaction & Game History'}
+            </h2>
+          </div>
+          <button type="button" onClick={onClose} className="w-7 h-7 rounded-full bg-white/20 text-white text-xs font-black">
             ✕
           </button>
         </div>
-        <div className="flex-1 overflow-y-auto divide-y divide-slate-100 text-xs">
-          {type === 'deposit' ? (
-            deposits.length ? (
-              deposits.map((d) => (
-                <div key={d.id} className="py-2.5 flex justify-between">
-                  <div>
-                    <div className="font-extrabold">
-                      ₹{d.amount} ({d.method})
+
+        {/* View Selector Tabs */}
+        <div className="grid grid-cols-2 bg-white border-b border-slate-200">
+          <button
+            type="button"
+            onClick={() => setActiveView('deposit')}
+            className={`py-3 text-xs font-black transition-all ${
+              activeView === 'deposit' ? 'text-[#ff5442] border-b-2 border-[#ff5442] bg-rose-50/40' : 'text-slate-500'
+            }`}
+          >
+            📥 Deposit History
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveView('withdraw')}
+            className={`py-3 text-xs font-black transition-all ${
+              activeView === 'withdraw' ? 'text-[#ff5442] border-b-2 border-[#ff5442] bg-rose-50/40' : 'text-slate-500'
+            }`}
+          >
+            📤 Withdrawal History
+          </button>
+        </div>
+
+        {/* Filter Bar */}
+        <div className="p-3 bg-white border-b border-slate-100 flex items-center gap-2">
+          <select
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="flex-1 rounded-xl bg-slate-100 border border-slate-200 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none"
+          >
+            <option value="All">All Statuses</option>
+            <option value="Pending">Pending / To Be Paid</option>
+            <option value="Approved">Approved</option>
+            <option value="Success">Success</option>
+            <option value="Rejected">Rejected</option>
+            <option value="Failed">Failed</option>
+          </select>
+          <select
+            value={channelFilter}
+            onChange={(e) => setChannelFilter(e.target.value)}
+            className="flex-1 rounded-xl bg-slate-100 border border-slate-200 px-3 py-2 text-xs font-bold text-slate-800 focus:outline-none"
+          >
+            <option value="All">All Channels</option>
+            {activeView === 'deposit' ? (
+              <>
+                <option value="UPI-QR">UPI-QR</option>
+                <option value="ArUpi Pay">ArUpi Pay</option>
+                <option value="UPI x QR">UPI x QR</option>
+              </>
+            ) : (
+              <>
+                <option value="BANK">BANK CARD</option>
+                <option value="UPI">UPI</option>
+              </>
+            )}
+          </select>
+        </div>
+
+        {/* Content List */}
+        <div className="flex-1 overflow-y-auto p-3 space-y-3">
+          {activeView === 'deposit' ? (
+            filteredDeposits.length ? (
+              filteredDeposits.map((d) => (
+                <div key={d.id} className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+                  <div className="flex items-center justify-between">
+                    <span className="px-3 py-1 rounded-full bg-emerald-500 text-white text-[11px] font-black">
+                      Deposit
+                    </span>
+                    <span
+                      className={`text-xs font-black ${
+                        d.status === 'Approved'
+                          ? 'text-emerald-600'
+                          : d.status === 'Rejected'
+                          ? 'text-rose-600'
+                          : 'text-amber-500'
+                      }`}
+                    >
+                      {d.status === 'Pending' ? 'To Be Paid' : d.status}
+                    </span>
+                  </div>
+
+                  <div className="space-y-1.5 text-xs">
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-400 font-semibold">Order amount</span>
+                      <span className="text-sm font-black text-amber-600 tabular-nums">₹{Number(d.amount).toFixed(2)}</span>
                     </div>
-                    <div className="text-[10px] text-slate-400">
-                      UTR: {d.utr} • {d.time}
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-400 font-semibold">Type</span>
+                      <span className="font-bold text-slate-800">{d.method}</span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-slate-400 font-semibold">Time</span>
+                      <span className="font-bold text-slate-700">{d.time}</span>
+                    </div>
+                    <div className="flex items-center justify-between pt-1 border-t border-slate-100">
+                      <span className="text-slate-400 font-semibold">Order number</span>
+                      <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold text-slate-600">
+                        <span className="truncate max-w-[170px]">{d.id}</span>
+                        <button
+                          type="button"
+                          onClick={() => copyText(d.id)}
+                          className="text-[#ff5442] hover:bg-rose-50 p-1 rounded"
+                          title="Copy order number"
+                        >
+                          ❐
+                        </button>
+                      </div>
                     </div>
                   </div>
-                  <span
-                    className={`font-black ${
-                      d.status === 'Approved'
-                        ? 'text-emerald-600'
-                        : d.status === 'Rejected'
-                        ? 'text-rose-600'
-                        : 'text-amber-500'
-                    }`}
-                  >
-                    {d.status}
-                  </span>
                 </div>
               ))
             ) : (
-              <div className="py-6 text-center text-slate-400">No deposit records yet</div>
+              <div className="py-16 text-center space-y-3">
+                <div className="w-16 h-16 mx-auto rounded-full bg-slate-200 flex items-center justify-center text-3xl">
+                  📄
+                </div>
+                <div className="text-xs font-bold text-slate-400">No data</div>
+              </div>
             )
-          ) : type === 'withdraw' ? (
-            withdraws.length ? (
-              withdraws.map((w) => (
-                <div key={w.id} className="py-2.5 flex justify-between">
-                  <div>
-                    <div className="font-extrabold">
-                      ₹{w.amount} ({w.bank?.bankName || w.channel})
-                    </div>
-                    <div className="text-[10px] text-slate-400">{w.time}</div>
-                  </div>
+          ) : filteredWithdraws.length ? (
+            filteredWithdraws.map((w) => (
+              <div key={w.id} className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="px-3 py-1 rounded-full bg-blue-600 text-white text-[11px] font-black">
+                    Withdrawal
+                  </span>
                   <span
-                    className={`font-black ${
+                    className={`text-xs font-black ${
                       w.status === 'Success' || w.status === 'Approved'
                         ? 'text-emerald-600'
                         : w.status === 'Rejected'
@@ -129,24 +245,44 @@ export const HistoryModal: React.FC<{
                     {w.status}
                   </span>
                 </div>
-              ))
-            ) : (
-              <div className="py-6 text-center text-slate-400">No withdrawal records yet</div>
-            )
-          ) : user.txHistory.length ? (
-            user.txHistory.map((t, idx) => (
-              <div key={t.id || idx} className="py-2.5 flex justify-between">
-                <div>
-                  <div className="font-extrabold">{t.type}</div>
-                  <div className="text-[10px] text-slate-400">{t.time}</div>
+
+                <div className="space-y-1.5 text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-400 font-semibold">Order amount</span>
+                    <span className="text-sm font-black text-amber-600 tabular-nums">₹{Number(w.amount).toFixed(2)}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-400 font-semibold">Channel</span>
+                    <span className="font-bold text-slate-800">{w.bank?.bankName || w.channel}</span>
+                  </div>
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-400 font-semibold">Time</span>
+                    <span className="font-bold text-slate-700">{w.time}</span>
+                  </div>
+                  <div className="flex items-center justify-between pt-1 border-t border-slate-100">
+                    <span className="text-slate-400 font-semibold">Order number</span>
+                    <div className="flex items-center gap-1.5 font-mono text-[11px] font-bold text-slate-600">
+                      <span className="truncate max-w-[170px]">{w.id}</span>
+                      <button
+                        type="button"
+                        onClick={() => copyText(w.id)}
+                        className="text-[#ff5442] hover:bg-rose-50 p-1 rounded"
+                        title="Copy order number"
+                      >
+                        ❐
+                      </button>
+                    </div>
+                  </div>
                 </div>
-                <span className="font-black text-slate-800 tabular-nums">
-                  ₹{t.amount} ({t.status})
-                </span>
               </div>
             ))
           ) : (
-            <div className="py-6 text-center text-slate-400">No records yet</div>
+            <div className="py-16 text-center space-y-3">
+              <div className="w-16 h-16 mx-auto rounded-full bg-slate-200 flex items-center justify-center text-3xl">
+                📄
+              </div>
+              <div className="text-xs font-bold text-slate-400">No data</div>
+            </div>
           )}
         </div>
       </div>

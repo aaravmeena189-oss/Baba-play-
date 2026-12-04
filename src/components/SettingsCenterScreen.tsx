@@ -5,6 +5,8 @@ import type { UserProfile } from '../types';
 
 interface SettingsCenterScreenProps {
   user: UserProfile;
+  theme: 'light' | 'dark';
+  onSetTheme: (theme: 'light' | 'dark') => void;
   onBack: () => void;
   onUserUpdated: (user: UserProfile) => void;
   onOpenSupport: () => void;
@@ -15,6 +17,8 @@ type ActiveModal = 'avatar' | 'nickname' | 'password' | 'email' | null;
 
 export const SettingsCenterScreen: React.FC<SettingsCenterScreenProps> = ({
   user,
+  theme,
+  onSetTheme,
   onBack,
   onUserUpdated,
   onOpenSupport,
@@ -215,6 +219,48 @@ export const SettingsCenterScreen: React.FC<SettingsCenterScreenProps> = ({
                 title="Copy UID"
               >
                 ❐
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Theme Settings Section */}
+        <div className="space-y-3">
+          <div className="flex items-center gap-2 px-0.5">
+            <span className="w-1 h-4 rounded-full bg-[#ff5442]" />
+            <h2 className="text-sm font-extrabold text-slate-900">Theme mode (Black / White)</h2>
+          </div>
+
+          <div className="bg-white rounded-2xl p-4 shadow-2xs border border-slate-100 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <span className="w-9 h-9 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-lg">
+                {theme === 'dark' ? '🌙' : '☀️'}
+              </span>
+              <div>
+                <div className="text-xs font-bold text-slate-800">
+                  {theme === 'dark' ? 'Black (Dark Mode)' : 'White (Light Mode)'}
+                </div>
+                <div className="text-[10px] text-slate-400">Switch app color theme</div>
+              </div>
+            </div>
+            <div className="flex items-center bg-slate-100 p-1 rounded-xl">
+              <button
+                type="button"
+                onClick={() => onSetTheme('light')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all ${
+                  theme === 'light' ? 'bg-white text-slate-900 shadow-xs' : 'text-slate-500'
+                }`}
+              >
+                White
+              </button>
+              <button
+                type="button"
+                onClick={() => onSetTheme('dark')}
+                className={`px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all ${
+                  theme === 'dark' ? 'bg-slate-900 text-white shadow-xs' : 'text-slate-500'
+                }`}
+              >
+                Black
               </button>
             </div>
           </div>

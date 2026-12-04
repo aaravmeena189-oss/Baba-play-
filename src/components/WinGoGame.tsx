@@ -44,7 +44,7 @@ export const WinGoGame: React.FC<WinGoGameProps> = ({
   playTone,
 }) => {
   const [activeModeKey, setActiveModeKey] = useState<WingoModeKey>('30s');
-  const [subTab, setSubTab] = useState<'game' | 'my'>('game');
+  const [subTab, setSubTab] = useState<'game' | 'chart' | 'my'>('game');
   const [slipOpen, setSlipOpen] = useState(false);
   const [betSlip, setBetSlip] = useState<{
     type: 'color' | 'number' | 'size';
@@ -291,11 +291,11 @@ export const WinGoGame: React.FC<WinGoGameProps> = ({
         </div>
 
         {/* History Tabs */}
-        <div className="grid grid-cols-2 gap-2">
+        <div className="grid grid-cols-3 gap-2">
           <button
             type="button"
             onClick={() => setSubTab('game')}
-            className={`py-2.5 rounded-xl text-xs ${
+            className={`py-2 rounded-xl text-xs ${
               subTab === 'game' ? 'coral-grad font-extrabold text-white' : 'bg-white font-bold text-slate-600'
             }`}
           >
@@ -303,8 +303,17 @@ export const WinGoGame: React.FC<WinGoGameProps> = ({
           </button>
           <button
             type="button"
+            onClick={() => setSubTab('chart')}
+            className={`py-2 rounded-xl text-xs ${
+              subTab === 'chart' ? 'coral-grad font-extrabold text-white' : 'bg-white font-bold text-slate-600'
+            }`}
+          >
+            Chart
+          </button>
+          <button
+            type="button"
             onClick={() => setSubTab('my')}
-            className={`py-2.5 rounded-xl text-xs ${
+            className={`py-2 rounded-xl text-xs ${
               subTab === 'my' ? 'coral-grad font-extrabold text-white' : 'bg-white font-bold text-slate-600'
             }`}
           >
@@ -341,6 +350,107 @@ export const WinGoGame: React.FC<WinGoGameProps> = ({
                   </div>
                 );
               })}
+            </div>
+          </div>
+        ) : subTab === 'chart' ? (
+          <div className="space-y-3">
+            {/* Statistic Summary Table */}
+            <div className="rounded-2xl bg-white border border-slate-100 p-3.5 space-y-3 text-xs shadow-sm">
+              <div className="flex items-center justify-between">
+                <span className="font-black text-slate-900">Statistic (last 100 Periods)</span>
+                <span className="text-[10px] text-slate-400 font-bold">WinGo Trend Chart</span>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-center border-collapse text-[11px]">
+                  <thead>
+                    <tr className="border-b border-slate-200 text-slate-400">
+                      <th className="py-1.5 text-left font-bold">Stat / Num</th>
+                      {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
+                        <th key={n} className="py-1.5 font-bold">
+                          <span
+                            className={`inline-block w-5 h-5 rounded-full inline-flex items-center justify-center text-[10px] font-black text-white ${
+                              n === 0 ? 'bg-purple-600' : n === 5 ? 'bg-purple-500' : n % 2 === 1 ? 'bg-emerald-500' : 'bg-rose-500'
+                            }`}
+                          >
+                            {n}
+                          </span>
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-slate-700 font-semibold">
+                    <tr>
+                      <td className="py-2 text-left font-bold text-slate-500">Missing</td>
+                      {[7, 9, 1, 0, 40, 20, 13, 3, 18, 4].map((v, i) => (
+                        <td key={i} className="py-2 tabular-nums">{v}</td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="py-2 text-left font-bold text-slate-500">Avg missing</td>
+                      {[9, 8, 7, 11, 13, 6, 10, 4, 13, 5].map((v, i) => (
+                        <td key={i} className="py-2 tabular-nums">{v}</td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="py-2 text-left font-bold text-slate-500">Frequency</td>
+                      {[9, 10, 11, 7, 6, 12, 8, 16, 6, 15].map((v, i) => (
+                        <td key={i} className="py-2 tabular-nums">{v}</td>
+                      ))}
+                    </tr>
+                    <tr>
+                      <td className="py-2 text-left font-bold text-slate-500">Max consecutive</td>
+                      {[1, 2, 1, 1, 1, 2, 1, 3, 1, 2].map((v, i) => (
+                        <td key={i} className="py-2 tabular-nums">{v}</td>
+                      ))}
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            {/* Trend Chart Period Grid with Winning Numbers */}
+            <div className="rounded-2xl bg-white border border-slate-100 p-3 space-y-2 text-xs">
+              <div className="font-extrabold text-slate-900 pb-1 border-b border-slate-100">Trend History Grid</div>
+              <div className="space-y-2">
+                {activeMode.history.map((row) => {
+                  const isBig = row.num >= 5;
+                  return (
+                    <div key={row.period} className="flex items-center justify-between py-1.5 border-b border-slate-50 last:border-b-0">
+                      <span className="font-mono text-[10px] text-slate-500">{row.period}</span>
+                      <div className="flex items-center gap-1.5 sm:gap-2">
+                        {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => {
+                          const isWinning = n === row.num;
+                          const ballBg =
+                            n === 0
+                              ? 'bg-purple-600 text-white'
+                              : n === 5
+                              ? 'bg-purple-500 text-white'
+                              : n % 2 === 1
+                              ? 'bg-emerald-500 text-white'
+                              : 'bg-rose-500 text-white';
+                          return (
+                            <span
+                              key={n}
+                              className={`w-5 h-5 rounded-full text-[10px] font-black flex items-center justify-center transition-all ${
+                                isWinning ? ballBg + ' shadow-md scale-110 ring-2 ring-offset-1 ring-amber-400' : 'bg-slate-100 text-slate-400'
+                              }`}
+                            >
+                              {n}
+                            </span>
+                          );
+                        })}
+                      </div>
+                      <span
+                        className={`w-5 h-5 rounded-full text-[10px] font-black flex items-center justify-center text-white ${
+                          isBig ? 'bg-amber-400' : 'bg-sky-400'
+                        }`}
+                      >
+                        {isBig ? 'B' : 'S'}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
         ) : (
