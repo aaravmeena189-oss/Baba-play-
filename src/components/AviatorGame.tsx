@@ -30,12 +30,13 @@ export const AviatorGame: React.FC<AviatorGameProps> = ({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const prevPhaseRef = useRef(aviator.phase);
 
-  const [bet1, setBet1] = useState(10);
-  const [bet2, setBet2] = useState(10);
+  const [bet1Str, setBet1Str] = useState('10');
+  const [bet2Str, setBet2Str] = useState('10');
   const [autoChk1, setAutoChk1] = useState(false);
   const [autoChk2, setAutoChk2] = useState(false);
   const [autoVal1, setAutoVal1] = useState(1.5);
   const [autoVal2, setAutoVal2] = useState(2.0);
+  const [liveTab, setLiveTab] = useState<'all' | 'my' | 'top'>('all');
 
   // Sync takeoff/crash tones when server phase transitions
   useEffect(() => {
@@ -173,13 +174,13 @@ export const AviatorGame: React.FC<AviatorGameProps> = ({
   }, [aviator.phase, aviator.mult]);
 
   const handleAction = async (panelNum: 1 | 2) => {
-    const betVal = panelNum === 1 ? bet1 : bet2;
+    const betVal = Math.max(10, Number(panelNum === 1 ? bet1Str : bet2Str) || 10);
     const autoCashOut = panelNum === 1 ? autoChk1 : autoChk2;
     const autoCashVal = panelNum === 1 ? autoVal1 : autoVal2;
     try {
       const res = await api.aviatorAction({
         panel: panelNum,
-        bet: Math.max(10, betVal),
+        bet: betVal,
         autoCashOut,
         autoCashVal,
       });
@@ -206,14 +207,15 @@ export const AviatorGame: React.FC<AviatorGameProps> = ({
       const res = await api.aviatorPrefs({ panel: panelNum, ...patch });
       onAviatorUpdated(res.aviator);
     } catch {
-      // ignore background preference error
+      // ignore
     }
   };
 
   const renderPanel = (p: 1 | 2) => {
     const serverP = aviator.myPanels[p];
-    const localBet = p === 1 ? bet1 : bet2;
-    const setLocalBet = p === 1 ? setBet1 : setBet2;
+    const localBetStr = p === 1 ? bet1Str : bet2Str;
+    const setLocalBetStr = p === 1 ? setBet1Str : setBet2Str;
+    const localBet = Number(localBetStr) || 10;
     const autoChk = p === 1 ? autoChk1 : autoChk2;
     const setAutoChk = p === 1 ? setAutoChk1 : setAutoChk2;
     const autoVal = p === 1 ? autoVal1 : autoVal2;
@@ -245,20 +247,21 @@ export const AviatorGame: React.FC<AviatorGameProps> = ({
             <div className="flex items-center justify-between bg-[#090a0d] rounded-full px-2.5 py-1 border border-white/10">
               <button
                 type="button"
-                onClick={() => setLocalBet((v) => Math.max(10, v - 10))}
+                onClick={() => setLocalBetStr(String(Math.max(10, localBet - 10)))}
                 className="text-slate-400 font-black px-1"
               >
                 −
               </button>
               <input
                 type="number"
-                value={localBet}
-                onChange={(e) => setLocalBet(Math.max(10, Number(e.target.value) || 10))}
+                value={localBetStr}
+                onChange={(e) => setLocalBetStr(e.target.value)}
+                placeholder="10"
                 className="w-16 bg-transparent text-center text-xs font-black text-white focus:outline-none tabular-nums"
               />
               <button
                 type="button"
-                onClick={() => setLocalBet((v) => v + 10)}
+                onClick={() => setLocalBetStr(String(localBet + 10))}
                 className="text-slate-400 font-black px-1"
               >
                 +
@@ -274,8 +277,8 @@ export const AviatorGame: React.FC<AviatorGameProps> = ({
                 <button
                   key={b.val}
                   type="button"
-                  onClick={() => setLocalBet(b.val)}
-                  className="py-1 rounded-lg bg-[#1e212b]"
+                  onClick={() => setLocalBetStr(String(b.val))}
+                  className="py-1 rounded-lg bg-[#1e212b] hover:bg-[#282d3d] text-slate-200"
                 >
                   {b.label}
                 </button>
@@ -317,6 +320,8 @@ export const AviatorGame: React.FC<AviatorGameProps> = ({
     );
   };
 
+  const myBetsList = user.txHistory?.filter((t) => t.type.includes('Aviator')) || [];
+
   return (
     <div className="flex-1 flex flex-col min-h-dvh bg-[#090a0d] text-white">
       <div className="px-3 py-2 bg-[#12141a] flex items-center justify-between border-b border-white/5">
@@ -343,11 +348,12 @@ export const AviatorGame: React.FC<AviatorGameProps> = ({
         </div>
       </div>
 
-      <div className="px-2 py-1.5 bg-[#0d0e12] flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[10px] font-black">
-        {aviator.history.slice(0, 8).map((m, idx) => {
-          const col = m >= 10 ? 'text-pink-400' : m >= 2 ? 'text-purple-400' : 'text-sky-400';
+      {/* Round History Multi Multipliers */}
+      <div className="px-2 py-2 bg-[#0d0e12] flex items-center gap-1.5 overflow-x-auto no-scrollbar text-[11px] font-black border-b border-white/5">
+        {aviator.history.slice(0, 12).map((m, idx) => {
+          const col = m >= 10 ? 'text-pink-400 bg-pink-950/40 border-pink-500/30' : m >= 2 ? 'text-purple-400 bg-purple-950/40 border-purple-500/30' : 'text-sky-400 bg-sky-950/40 border-sky-500/30';
           return (
-            <span key={`${m}-${idx}`} className={`px-2 py-0.5 rounded-full bg-slate-900 border border-slate-800 tabular-nums ${col}`}>
+            <span key={`${m}-${idx}`} className={`px-2.5 py-1 rounded-xl border tabular-nums whitespace-nowrap shadow ${col}`}>
               {m.toFixed(2)}x
             </span>
           );
@@ -392,21 +398,80 @@ export const AviatorGame: React.FC<AviatorGameProps> = ({
         {renderPanel(2)}
       </div>
 
-      <div className="px-2 pb-6 flex-1">
+      {/* All Bets / My Bets / Top Tabs & Table */}
+      <div className="px-2 pb-8 flex-1">
         <div className="rounded-2xl bg-[#14161d] border border-white/10 p-2.5 text-[11px]">
-          <div className="font-extrabold text-slate-400 pb-1.5 border-b border-white/5 flex justify-between">
-            <span>ALL BETS (1499)</span>
-            <span>X / Cash out INR</span>
-          </div>
-          <div className="divide-y divide-white/5 mt-1">
-            {aviator.liveFeed.map((s, idx) => (
-              <div key={idx} className="py-1.5 flex items-center justify-between text-emerald-300 tabular-nums">
-                <span>👤 {s.user}</span>
-                <span>₹{s.bet}</span>
-                <span className="px-1.5 py-0.5 rounded bg-emerald-500/20 font-black">{s.mult}</span>
-                <span className="font-black">₹{s.win}</span>
-              </div>
+          <div className="flex items-center justify-center bg-[#090a0d] rounded-full p-1 border border-white/10 mb-2">
+            {[
+              { id: 'all', label: `All Bets (${aviator.liveFeed.length + 1400})` },
+              { id: 'my', label: `My Bets (${myBetsList.length})` },
+              { id: 'top', label: 'Top' },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => setLiveTab(tab.id as any)}
+                className={`flex-1 py-1.5 rounded-full text-xs font-black transition-all ${
+                  liveTab === tab.id ? 'bg-[#ff2a4b] text-white shadow' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                {tab.label}
+              </button>
             ))}
+          </div>
+
+          <div className="font-extrabold text-slate-400 pb-1.5 border-b border-white/5 flex justify-between px-1">
+            <span>User</span>
+            <span>Bet INR</span>
+            <span>X</span>
+            <span>Cash out INR</span>
+          </div>
+
+          <div className="divide-y divide-white/5 mt-1 max-h-56 overflow-y-auto no-scrollbar">
+            {liveTab === 'all' &&
+              aviator.liveFeed.map((s, idx) => (
+                <div key={idx} className="py-2 flex items-center justify-between text-emerald-300 tabular-nums px-1">
+                  <span className="flex items-center gap-1.5 text-slate-300">
+                    <span className="w-6 h-6 rounded-full bg-slate-800 flex items-center justify-center text-xs">👤</span>
+                    {s.user}
+                  </span>
+                  <span className="font-bold text-white">₹{s.bet}</span>
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 font-black text-emerald-400">{s.mult}</span>
+                  <span className="font-black text-emerald-300">₹{s.win}</span>
+                </div>
+              ))}
+
+            {liveTab === 'my' &&
+              (myBetsList.length === 0 ? (
+                <div className="py-6 text-center text-slate-500 font-bold">No bets placed yet in this session</div>
+              ) : (
+                myBetsList.map((t, idx) => (
+                  <div key={idx} className="py-2 flex items-center justify-between text-emerald-300 tabular-nums px-1">
+                    <span className="text-slate-300 font-bold">🕒 {t.time}</span>
+                    <span className="font-bold text-white">₹{t.amount}</span>
+                    <span className="px-2 py-0.5 rounded-md bg-amber-500/20 font-black text-amber-400">{t.status}</span>
+                    <span className="font-black text-emerald-300">{t.type}</span>
+                  </div>
+                ))
+              ))}
+
+            {liveTab === 'top' &&
+              [
+                { user: '1***4', bet: '8,000.00', mult: '1.50x', win: '12,000.00' },
+                { user: '1***7', bet: '8,000.00', mult: '2.15x', win: '17,200.00' },
+                { user: '1***1', bet: '8,000.00', mult: '2.47x', win: '19,760.00' },
+                { user: '1***1', bet: '6,800.00', mult: '2.64x', win: '17,952.00' },
+              ].map((t, idx) => (
+                <div key={idx} className="py-2 flex items-center justify-between text-emerald-300 tabular-nums px-1">
+                  <span className="flex items-center gap-1.5 text-slate-300">
+                    <span className="w-6 h-6 rounded-full bg-amber-500/20 flex items-center justify-center text-xs">👑</span>
+                    {t.user}
+                  </span>
+                  <span className="font-bold text-white">₹{t.bet}</span>
+                  <span className="px-2 py-0.5 rounded-md bg-purple-500/20 font-black text-purple-400">{t.mult}</span>
+                  <span className="font-black text-amber-300">₹{t.win}</span>
+                </div>
+              ))}
           </div>
         </div>
       </div>

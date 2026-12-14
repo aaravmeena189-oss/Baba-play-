@@ -7,17 +7,22 @@ import { BankBindScreen, DepositScreen, WithdrawScreen } from './components/Wall
 import { WinGoGame } from './components/WinGoGame';
 import { AviatorGame } from './components/AviatorGame';
 import { ChickenRoadGame } from './components/ChickenRoadGame';
+import { SlotsGame } from './components/SlotsGame';
 import { AdminPanel } from './components/AdminPanel';
 import { SettingsCenterScreen } from './components/SettingsCenterScreen';
 import { VipScreen } from './components/VipScreen';
 import { FirstDepositModal } from './components/FirstDepositModal';
 import {
   AdminPinModal,
+  GiftRedeemModal,
   HistoryModal,
   HowToPlayModal,
   SafeModal,
-  SpinModal,
+  DailySpinModal,
   SupportModal,
+  WingoResultModal,
+  WingoWinModal,
+  DepositProcessingModal,
 } from './components/Modals';
 import type {
   AdminLiveGameSnapshot,
@@ -41,6 +46,7 @@ type ScreenKey =
   | 'wingo'
   | 'aviator'
   | 'chicken'
+  | 'slots'
   | 'admin';
 
 const DEFAULT_WINGO_MODES: Record<WingoModeKey, WingoModeState> = {
@@ -73,6 +79,7 @@ const DEFAULT_CONFIG: AppConfig = {
   defaultDailyBonus: 250,
   cardImages: { aviator: '', chicken: '', wingo: '' },
   heroBanners: [],
+  spinLocked: true,
 };
 
 export default function App() {
@@ -86,9 +93,28 @@ export default function App() {
   const [aviator, setAviator] = useState<AviatorLiveState>(DEFAULT_AVIATOR);
   const [adminGames, setAdminGames] = useState<AdminLiveGameSnapshot | null>(null);
   const [adminRefreshSignal, setAdminRefreshSignal] = useState(0);
+  const [aviatorLoading, setAviatorLoading] = useState(false);
 
   const [soundOn, setSoundOn] = useState(true);
+  const [minimizedProcessingId, setMinimizedProcessingId] = useState<string | null>(null);
   const [chickenPlaying, setChickenPlaying] = useState(false);
+  const [wingoResultPopup, setWingoResultPopup] = useState<{
+    type: 'win' | 'loss';
+    amount: number;
+    winNum: number;
+    winSize: string;
+    winColors: string[];
+    period: string;
+    modeLabel: string;
+  } | null>(null);
+  const [winModalData, setWinModalData] = useState<{
+    won: number;
+    winNum: number;
+    winSize: string;
+    winColors: string[];
+    period: string;
+    modeLabel: string;
+  } | null>(null);
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     return (window.localStorage.getItem('babaplay_theme') as 'light' | 'dark') || 'light';
   });
@@ -122,6 +148,7 @@ export default function App() {
   const [spinOpen, setSpinOpen] = useState(false);
   const [safeOpen, setSafeOpen] = useState(false);
   const [firstDepositOpen, setFirstDepositOpen] = useState(false);
+  const [giftRedeemOpen, setGiftRedeemOpen] = useState(false);
   const [noMoreToday, setNoMoreToday] = useState(false);
   const [historyType, setHistoryType] = useState<'game' | 'tx' | 'deposit' | 'withdraw' | null>(null);
 
@@ -158,6 +185,24 @@ export default function App() {
       setWithdraws(res.withdraws);
     } catch {
       // ignore transient errors
+    }
+  }, []);
+
+  // Restore user session on mount
+  useEffect(() => {
+    const tok = getUserToken();
+    if (tok) {
+      api.getMe()
+        .then((res) => {
+          setUser(res.user);
+          setDeposits(res.deposits);
+          setWithdraws(res.withdraws);
+          setScreen('lobby');
+        })
+        .catch(() => {
+          setUserToken(null);
+          setAdminToken(null);
+        });
     }
   }, []);
 
@@ -205,6 +250,7 @@ export default function App() {
           } else if (msg.event === 'wingo:win') {
             playTone('win', soundOn);
             fireConfetti(confettiRef.current);
+            setWinModalData(msg.data);
             notify(
               `🎉 YOU WON +₹${Number(msg.data.won).toFixed(2)}! Number: ${msg.data.winNum} (${msg.data.winSize})`,
               'win',
@@ -308,6 +354,7 @@ export default function App() {
 
   const handleLogout = () => {
     setUserToken(null);
+    setAdminToken(null);
     setUser(null);
     setScreen('auth');
     notify('Logged out', 'info');
@@ -396,12 +443,23 @@ export default function App() {
             config={config}
             activeTab={lobbyTab}
             onTabChange={setLobbyTab}
-            onOpenGame={(g) => setScreen(g)}
+            onOpenGame={(g) => {
+              if (g === 'aviator') {
+                setAviatorLoading(true);
+                setTimeout(() => {
+                  setAviatorLoading(false);
+                  setScreen('aviator');
+                }, 1500);
+              } else {
+                setScreen(g);
+              }
+            }}
             onOpenDeposit={() => setScreen('deposit')}
             onOpenWithdraw={() => setScreen('withdraw')}
             onOpenSettings={() => setScreen('settings')}
             onOpenVip={() => setScreen('vip')}
             onOpenFirstDeposit={() => setFirstDepositOpen(true)}
+            onOpenGiftRedeem={() => setGiftRedeemOpen(true)}
             onOpenAdminGate={() => setAdminPinOpen(true)}
             onOpenSpin={() => setSpinOpen(true)}
             onOpenSupport={() => setSupportOpen(true)}
@@ -535,6 +593,20 @@ export default function App() {
           />
         )}
 
+        {screen === 'slots' && user && (
+          <SlotsGame
+            user={user}
+            soundOn={soundOn}
+            onToggleSound={() => setSoundOn((s) => !s)}
+            onBack={backToLobby}
+            onOpenDeposit={() => setScreen('deposit')}
+            onUserUpdated={setUser}
+            notify={notify}
+            playTone={triggerTone}
+            onConfetti={triggerConfetti}
+          />
+        )}
+
         {screen === 'admin' && (
           <AdminPanel
             liveGames={adminGames}
@@ -555,10 +627,13 @@ export default function App() {
             deposits={deposits}
             withdraws={withdraws}
             onClose={() => setHistoryType(null)}
+            notify={notify}
           />
         )}
-        {spinOpen && (
-          <SpinModal
+        {spinOpen && user && (
+          <DailySpinModal
+            user={user}
+            config={config}
             onUserUpdated={setUser}
             onClose={() => setSpinOpen(false)}
             notify={notify}
@@ -601,6 +676,57 @@ export default function App() {
             playTone={triggerTone}
             onConfetti={triggerConfetti}
           />
+        )}
+        {giftRedeemOpen && user && (
+          <GiftRedeemModal
+            user={user}
+            onUserUpdated={setUser}
+            onClose={() => setGiftRedeemOpen(false)}
+            notify={notify}
+            playTone={triggerTone}
+            onConfetti={triggerConfetti}
+          />
+        )}
+
+        {(() => {
+          const activeProcessingDeposit = deposits.find(
+            (d) => d.status === 'Pending' && d.utr && d.utr.length === 12
+          );
+          if (activeProcessingDeposit && minimizedProcessingId !== activeProcessingDeposit.id) {
+            return (
+              <DepositProcessingModal
+                deposit={activeProcessingDeposit}
+                onClose={() => setMinimizedProcessingId(activeProcessingDeposit.id)}
+                notify={notify}
+              />
+            );
+          }
+          return null;
+        })()}
+
+        {winModalData && (
+          <WingoWinModal
+            {...winModalData}
+            onClose={() => setWinModalData(null)}
+          />
+        )}
+
+        {aviatorLoading && (
+          <div className="fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center p-6 space-y-6">
+            <div className="relative w-28 h-28 rounded-3xl bg-gradient-to-tr from-rose-600 via-amber-500 to-emerald-500 p-1 flex items-center justify-center animate-pulse shadow-2xl shadow-rose-500/35">
+              <div className="w-full h-full bg-slate-950 rounded-[22px] flex flex-col items-center justify-center space-y-2">
+                <span className="text-4xl animate-bounce">✈️</span>
+                <span className="text-[10px] font-black text-amber-400 tracking-wider">AVIATOR</span>
+              </div>
+            </div>
+            <div className="text-center space-y-1.5">
+              <h2 className="text-lg font-black text-white tracking-wide">Preparing Flight Takeoff...</h2>
+              <p className="text-xs text-slate-400">Loading high-altitude servers and multipliers ✈️</p>
+            </div>
+            <div className="w-48 h-2 bg-slate-800 rounded-full overflow-hidden p-0.5 border border-slate-700">
+              <div className="h-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-400 rounded-full animate-pulse" style={{ width: '100%' }} />
+            </div>
+          </div>
         )}
       </div>
     </>

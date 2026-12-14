@@ -25,7 +25,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   notify,
   playTone,
 }) => {
-  const [authTab, setAuthTab] = useState<'login' | 'register'>('login');
+  const [authTab, setAuthTab] = useState<'login' | 'register'>(initialInviteCode ? 'register' : 'login');
   const [loginMode, setLoginMode] = useState<'password' | 'otp'>('password');
 
   const [loginMobile, setLoginMobile] = useState('');
@@ -52,7 +52,10 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({
   }, [otpCooldown]);
 
   useEffect(() => {
-    if (initialInviteCode) setRegInviteCode(initialInviteCode);
+    if (initialInviteCode) {
+      setAuthTab('register');
+      setRegInviteCode(initialInviteCode);
+    }
   }, [initialInviteCode]);
 
   useEffect(() => {

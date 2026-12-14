@@ -55,6 +55,9 @@ export interface UserProfile {
   registeredAt: string;
   lastDaily: number;
   lastLogin: string;
+  lastSpinTime: number;
+  turnoverRequired: number;
+  turnoverCompleted: number;
   wingoBets: WingoBetRecord[];
   txHistory: TxRecord[];
 }
@@ -106,6 +109,7 @@ export interface AppConfig {
     wingo: string;
   };
   heroBanners: HeroBannerSlide[];
+  spinLocked: boolean;
 }
 
 export type WingoModeKey = '30s' | '1m' | '3m' | '5m';
@@ -156,7 +160,7 @@ export interface AviatorLiveState {
 
 export interface AdminLiveGameSnapshot {
   wingoModes: Record<WingoModeKey, { remaining: number; period: string; label: string }>;
-  wingoForceNum: number | null;
+  wingoForceNums: Record<WingoModeKey, number | null>;
   wingoLiveBets: {
     period: string;
     totalAmt: number;

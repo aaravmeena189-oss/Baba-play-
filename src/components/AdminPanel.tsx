@@ -11,9 +11,10 @@ import type {
   UserProfile,
   VipTierKey,
   WithdrawRecord,
+  WingoModeKey,
 } from '../types';
 
-type AdminTab = 'users' | 'withdraw' | 'deposit' | 'games' | 'cms';
+type AdminTab = 'users' | 'withdraw' | 'deposit' | 'games' | 'cms' | 'spins' | 'gifts';
 
 interface AdminPanelProps {
   liveGames: AdminLiveGameSnapshot | null;
@@ -35,6 +36,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [users, setUsers] = useState<UserProfile[]>([]);
   const [deposits, setDeposits] = useState<DepositRecord[]>([]);
   const [withdraws, setWithdraws] = useState<WithdrawRecord[]>([]);
+  const [spinRecords, setSpinRecords] = useState<any[]>([]);
+  const [spinStatsToday, setSpinStatsToday] = useState<{ count: number; total: number }>({ count: 0, total: 0 });
   const [games, setGames] = useState<AdminLiveGameSnapshot | null>(liveGames);
 
   const [qrPreview, setQrPreview] = useState(DEFAULT_QR_SVG);
@@ -49,8 +52,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
   const [dailyBonusTarget, setDailyBonusTarget] = useState<string | null>(null);
   const [dailyBonusCustom, setDailyBonusCustom] = useState('');
   const [vipTarget, setVipTarget] = useState<string | null>(null);
-  const [defaultDailyInput, setDefaultDailyInput] = useState('250');
+  const [defaultDailyInput, setDefaultDailyInput] = useState('5');
   const [heroBanners, setHeroBanners] = useState<HeroBannerSlide[]>([]);
+  const [spinLocked, setSpinLocked] = useState(true);
+  const [giftCodes, setGiftCodes] = useState<any[]>([]);
+  const [newCodeInp, setNewCodeInp] = useState('');
+  const [newAmountInp, setNewAmountInp] = useState('100');
+  const [maxUsesInp, setMaxUsesInp] = useState('100');
+  const [historyTargetMobile, setHistoryTargetMobile] = useState<string | null>(null);
 
   const loadOverview = async () => {
     try {
@@ -64,8 +73,56 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       setCmsAnn(res.config.announcement || '');
       setCmsSupportContact(res.config.supportContact || '');
       setCmsSupportMsg(res.config.supportMsg || '');
-      setDefaultDailyInput(String(res.config.defaultDailyBonus ?? 250));
+      setDefaultDailyInput(String(res.config.defaultDailyBonus ?? 5));
       setHeroBanners(res.config.heroBanners || []);
+      setSpinRecords(res.spinRecords || []);
+      setSpinStatsToday(res.spinStatsToday || { count: 0, total: 0 });
+      setSpinLocked(res.config.spinLocked ?? true);
+
+      const resGift = await api.getAdminGiftCodes();
+      setGiftCodes(resGift.codes || []);
+    } catch (err: any) {
+      notify(err.message, 'err');
+    }
+  };
+
+  const handleCreateGiftCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCodeInp.trim()) {
+      notify('Enter a gift code', 'err');
+      return;
+    }
+    try {
+      const res = await api.createAdminGiftCode({
+        code: newCodeInp.trim().toUpperCase(),
+        amount: Number(newAmountInp) || 100,
+        maxUses: Number(maxUsesInp) || 100,
+      });
+      setGiftCodes(res.codes || []);
+      setNewCodeInp('');
+      notify('Gift code created successfully!', 'win');
+    } catch (err: any) {
+      notify(err.message, 'err');
+    }
+  };
+
+  const handleDeleteGiftCode = async (id: string) => {
+    try {
+      const res = await api.deleteAdminGiftCode(id);
+      setGiftCodes(res.codes || []);
+      notify('Gift code deleted', 'info');
+    } catch (err: any) {
+      notify(err.message, 'err');
+    }
+  };
+
+  const toggleSpinLock = async () => {
+    try {
+      const nextLocked = !spinLocked;
+      const nextCfg = await api.adminUpdateConfig({ spinLocked: nextLocked });
+      setSpinLocked(nextCfg.spinLocked ?? nextLocked);
+      onConfigUpdated(nextCfg);
+      notify(nextLocked ? 'Lucky Spin is now LOCKED for users 🔒' : 'Lucky Spin is now UNLOCKED for users 🔓', nextLocked ? 'err' : 'win');
     } catch (err: any) {
       notify(err.message, 'err');
     }
@@ -89,6 +146,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       const res = await api.adminAdjustBalance(mobile, delta);
       setUsers((prev) => prev.map((u) => (u.mobile === mobile ? res.user : u)));
       notify(`Updated ${res.user.name} balance by ₹${delta}`, 'win');
+    } catch (err: any) {
+      notify(err.message, 'err');
+    }
+  };
+
+  const setWheelBal = async (mobile: string, amount: number) => {
+    try {
+      const res = await api.adminSetWheelBalance(mobile, amount);
+      setUsers((prev) => prev.map((u) => (u.mobile === mobile ? res.user : u)));
+      notify(`Updated ${res.user.name}'s Invite Wheel balance to ₹${amount}`, 'win');
     } catch (err: any) {
       notify(err.message, 'err');
     }
@@ -189,12 +256,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     }
   };
 
+  const [selectedWingoMode, setSelectedWingoMode] = useState<WingoModeKey>('30s');
+
   const forceWingo = async (num: number | null) => {
     try {
-      await api.adminWingoForce(num);
+      await api.adminWingoForce(selectedWingoMode, num);
       await loadOverview();
-      if (num === null) notify('WinGo set to Auto Random', 'win');
-      else notify(`WinGo locked to Next: #${num} (${num >= 5 ? 'BIG' : 'SMALL'})`, 'win');
+      if (num === null) notify(`WinGo (${selectedWingoMode}) set to Auto Random`, 'win');
+      else notify(`WinGo (${selectedWingoMode}) locked to Next: #${num} (${num >= 5 ? 'BIG' : 'SMALL'})`, 'win');
     } catch (err: any) {
       notify(err.message, 'err');
     }
@@ -375,14 +444,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         </button>
       </div>
 
-      {/* 5 Admin Tabs */}
-      <div className="p-2 bg-[#0f1118] border-b border-white/5 grid grid-cols-5 gap-1 text-[10px] font-black">
+      {/* 7 Admin Tabs */}
+      <div className="p-2 bg-[#0f1118] border-b border-white/5 grid grid-cols-7 gap-1 text-[10px] font-black">
         {[
           { key: 'users', label: '👥 Users' },
           { key: 'withdraw', label: '🏧 Withdraw' },
           { key: 'deposit', label: '💳 Deposit' },
           { key: 'games', label: '🎮 Games' },
           { key: 'cms', label: '🖼️ CMS' },
+          { key: 'spins', label: '🎡 Spins' },
+          { key: 'gifts', label: '🎁 Gifts' },
         ].map((t) => (
           <button
             key={t.key}
@@ -398,6 +469,146 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       </div>
 
       <div className="flex-1 p-3 overflow-y-auto space-y-3">
+        {tab === 'gifts' && (
+          <div className="space-y-3">
+            <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+              <div className="text-xs font-extrabold text-amber-400">🎁 Create / Manage Gift Codes</div>
+              <p className="text-[11px] text-slate-400 leading-relaxed">
+                Create custom gift redemption codes and set the exact bonus amount and max usage limit for customers.
+              </p>
+
+              <form onSubmit={handleCreateGiftCode} className="space-y-3 pt-2">
+                <div>
+                  <label className="block text-[10px] font-extrabold text-slate-400 uppercase mb-1">Gift Code (e.g. BABA500)</label>
+                  <input
+                    type="text"
+                    value={newCodeInp}
+                    onChange={(e) => setNewCodeInp(e.target.value.toUpperCase())}
+                    placeholder="Enter code name"
+                    className="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2.5 text-xs font-bold text-white uppercase tracking-wider focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[10px] font-extrabold text-slate-400 uppercase mb-1">Bonus Amount (₹)</label>
+                    <input
+                      type="number"
+                      value={newAmountInp}
+                      onChange={(e) => setNewAmountInp(e.target.value)}
+                      className="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2.5 text-xs font-bold text-emerald-400"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[10px] font-extrabold text-slate-400 uppercase mb-1">Max Uses</label>
+                    <input
+                      type="number"
+                      value={maxUsesInp}
+                      onChange={(e) => setMaxUsesInp(e.target.value)}
+                      className="w-full rounded-xl bg-slate-950 border border-slate-800 px-3 py-2.5 text-xs font-bold text-sky-400"
+                    />
+                  </div>
+                </div>
+                <button
+                  type="submit"
+                  className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 text-xs font-black shadow-lg hover:brightness-110"
+                >
+                  Create Gift Code
+                </button>
+              </form>
+            </div>
+
+            <div className="rounded-2xl bg-slate-900 border border-slate-800 p-3.5 space-y-2.5">
+              <div className="text-xs font-extrabold text-amber-400">Active Gift Codes List</div>
+              <div className="space-y-2 max-h-[50vh] overflow-y-auto text-xs">
+                {giftCodes.length ? (
+                  giftCodes.map((gc) => (
+                    <div key={gc.id} className="flex items-center justify-between p-3 rounded-xl bg-slate-950 border border-slate-800">
+                      <div>
+                        <div className="font-mono font-black text-amber-300 tracking-wider text-sm">{gc.code}</div>
+                        <div className="text-[10px] text-slate-400 mt-0.5">
+                          Amount: <span className="text-emerald-400 font-bold">₹{gc.amount}</span> • Used: {gc.used_count}/{gc.max_uses}
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteGiftCode(gc.id)}
+                        className="px-3 py-1.5 rounded-lg bg-rose-600/20 text-rose-400 hover:bg-rose-600 hover:text-white text-[11px] font-bold transition-colors"
+                      >
+                        Delete
+                      </button>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-center text-slate-500 py-6 text-xs">No active gift codes found</div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+        {/* SYSTEM 6: SPINS HISTORY & STATS */}
+        {tab === 'spins' && (
+          <div className="space-y-3">
+            <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold text-amber-400">🔒 Lucky Spin Lock Status</span>
+                <button
+                  type="button"
+                  onClick={toggleSpinLock}
+                  className={`px-4 py-2 rounded-xl text-xs font-black shadow ${
+                    spinLocked ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white'
+                  }`}
+                >
+                  {spinLocked ? 'LOCKED 🔒 (Click to Unlock)' : 'UNLOCKED 🔓 (Click to Lock)'}
+                </button>
+              </div>
+              <p className="text-[11px] text-slate-400 leading-relaxed">
+                When locked, customers cannot spin the lucky wheel. When unlocked, customers can spin once every 24 hours.
+              </p>
+            </div>
+
+            <div className="rounded-2xl bg-slate-900 border border-slate-800 p-4 space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold text-amber-400">🎡 Daily Lucky Spin Statistics (24h)</span>
+                <span className="px-2 py-0.5 rounded bg-amber-500/20 text-[10px] font-black text-amber-300">
+                  {spinStatsToday.count} Spins Today
+                </span>
+              </div>
+              <div className="grid grid-cols-2 gap-2 text-center text-xs bg-slate-950 p-3 rounded-xl border border-slate-800">
+                <div>
+                  <div className="text-[10px] text-slate-400">Total Spins Count</div>
+                  <div className="text-lg font-black text-sky-400">{spinStatsToday.count}</div>
+                </div>
+                <div>
+                  <div className="text-[10px] text-slate-400">Total Bonus Distributed</div>
+                  <div className="text-lg font-black text-emerald-400">₹{spinStatsToday.total.toFixed(2)}</div>
+                </div>
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-slate-900 border border-slate-800 p-3.5 space-y-2.5">
+              <div className="text-xs font-extrabold text-amber-400">📜 Recent Spin Winner Records</div>
+              <div className="space-y-2 max-h-[60vh] overflow-y-auto text-xs">
+                {spinRecords.length ? (
+                  spinRecords.map((r, i) => (
+                    <div key={i} className="flex items-center justify-between p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+                      <div className="flex items-center gap-2.5">
+                        <img src={r.avatar} alt="" className="w-8 h-8 rounded-full object-cover bg-slate-800" />
+                        <div>
+                          <div className="font-black text-white">{r.name}</div>
+                          <div className="text-[10px] text-slate-400">Mobile: {r.mobile} • {r.time}</div>
+                        </div>
+                      </div>
+                      <span className="font-black text-emerald-400 tabular-nums">+₹{r.amount}</span>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-center text-slate-500 py-6 text-xs">No spin records found</div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* SYSTEM 1: USERS */}
         {tab === 'users' && (
           <div className="space-y-2.5">
@@ -538,6 +749,64 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         👑 VIP
                       </button>
                     </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setHistoryTargetMobile(historyTargetMobile === u.mobile ? null : u.mobile)}
+                      className="w-full mt-1.5 py-1.5 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-300 font-bold"
+                    >
+                      📋 View Complete User History & Bets ({u.txHistory?.length || 0} Transactions, {u.wingoBets?.length || 0} WinGo Bets)
+                    </button>
+
+                    {historyTargetMobile === u.mobile && (
+                      <div className="rounded-xl bg-slate-950 border border-sky-500/30 p-3 space-y-3 text-[11px]">
+                        <div className="flex justify-between items-center border-b border-slate-800 pb-1.5">
+                          <span className="font-extrabold text-amber-400">📜 Transaction History ({u.txHistory?.length || 0})</span>
+                          <span className="text-[10px] text-slate-400">Registered: {u.registeredAt}</span>
+                        </div>
+                        <div className="max-h-36 overflow-y-auto space-y-1">
+                          {u.txHistory?.length ? (
+                            u.txHistory.map((tx: any, i: number) => (
+                              <div key={i} className="flex justify-between border-b border-slate-900 py-0.5 text-[10px]">
+                                <div>
+                                  <span className="font-bold text-white">{tx.type}</span>
+                                  <span className="text-slate-400 ml-1.5">{tx.time}</span>
+                                </div>
+                                <div className={`font-bold tabular-nums ${tx.amount >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+                                  {tx.amount >= 0 ? `+₹${tx.amount}` : `-₹${Math.abs(tx.amount)}`} ({tx.status})
+                                </div>
+                              </div>
+                            ))
+                          ) : (
+                            <div className="text-slate-500 text-center py-2">No transactions recorded yet</div>
+                          )}
+                        </div>
+
+                        <div className="border-t border-slate-800 pt-2 space-y-1.5">
+                          <div className="font-extrabold text-amber-400">🎯 WinGo & Game Bets ({u.wingoBets?.length || 0})</div>
+                          <div className="max-h-36 overflow-y-auto space-y-1">
+                            {u.wingoBets?.length ? (
+                              u.wingoBets.map((b: any, i: number) => (
+                                <div key={i} className="flex justify-between items-center border-b border-slate-900 py-0.5 text-[10px]">
+                                  <div>
+                                    <span className="font-bold text-white">{b.modeLabel || b.modeKey}</span>
+                                    <span className="text-slate-400 ml-1">#{b.period} • {b.value}</span>
+                                  </div>
+                                  <div className="text-right">
+                                    <span className="text-amber-300 font-bold">₹{b.amount}</span>
+                                    <span className={`ml-1.5 font-bold ${b.status === 'Win' ? 'text-emerald-400' : b.status === 'Loss' ? 'text-rose-400' : 'text-amber-400'}`}>
+                                      {b.status} {b.payout > 0 ? `(+₹${b.payout})` : ''}
+                                    </span>
+                                  </div>
+                                </div>
+                              ))
+                            ) : (
+                              <div className="text-slate-500 text-center py-2">No game bets recorded yet</div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    )}
 
                     {customBalTarget === u.mobile && (
                       <div className="flex gap-1.5 pt-1">
@@ -830,10 +1099,32 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               <div className="flex items-center justify-between">
                 <span className="text-xs font-extrabold text-amber-400">🎯 WinGo Live Monitor & Prediction</span>
                 <span className="px-2 py-0.5 rounded bg-emerald-500/20 text-[10px] font-black text-emerald-300">
-                  {games.wingoForceNum === null
-                    ? 'Auto Random'
-                    : `Next: #${games.wingoForceNum} (${games.wingoForceNum >= 5 ? 'BIG' : 'SMALL'})`}
+                  {games.wingoForceNums[selectedWingoMode] === null
+                    ? `${selectedWingoMode} Auto Random`
+                    : `${selectedWingoMode} Next: #${games.wingoForceNums[selectedWingoMode]}`}
                 </span>
+              </div>
+
+              {/* Mode Selector for Admin WinGo Control */}
+              <div className="grid grid-cols-4 gap-1.5 text-xs font-black">
+                {(['30s', '1m', '3m', '5m'] as WingoModeKey[]).map((mk) => {
+                  const forced = games.wingoForceNums[mk];
+                  return (
+                    <button
+                      key={mk}
+                      type="button"
+                      onClick={() => setSelectedWingoMode(mk)}
+                      className={`py-2 rounded-xl border flex flex-col items-center justify-center ${
+                        selectedWingoMode === mk
+                          ? 'bg-amber-500 text-slate-950 border-amber-400 font-extrabold shadow'
+                          : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-900'
+                      }`}
+                    >
+                      <span>{mk === '30s' ? '30 Sec' : mk === '1m' ? '1 Min' : mk === '3m' ? '3 Min' : '5 Min'}</span>
+                      <span className="text-[9px] opacity-80">{forced !== null && forced !== undefined ? `#${forced}` : 'Auto'}</span>
+                    </button>
+                  );
+                })}
               </div>
 
               <div className="grid grid-cols-4 gap-1.5 text-center text-[10px] bg-slate-950 p-2 rounded-xl border border-slate-800 tabular-nums">
@@ -1071,6 +1362,60 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   className="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 text-xs font-black"
                 >
                   Lock Crash
+                </button>
+              </div>
+            </div>
+
+            {/* Chicken Road Control */}
+            <div className="rounded-2xl bg-slate-900 border border-slate-800 p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold text-amber-400">🐔 Chicken Road Game Control</span>
+                <span className="px-2 py-0.5 rounded bg-amber-500/20 text-[11px] font-black text-amber-300">
+                  Admin Rigging
+                </span>
+              </div>
+              <div className="grid grid-cols-3 gap-2 text-xs font-black">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await api.adminChickenForce('safe');
+                      notify('Next Chicken Road step forced SAFE (Win)', 'win');
+                    } catch (err: any) {
+                      notify(err.message, 'err');
+                    }
+                  }}
+                  className="py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white"
+                >
+                  Force Safe (Win)
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await api.adminChickenForce('crash');
+                      notify('Next Chicken Road step forced CRASH (Trap)', 'err');
+                    } catch (err: any) {
+                      notify(err.message, 'err');
+                    }
+                  }}
+                  className="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white"
+                >
+                  Force Crash (Trap)
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await api.adminChickenForce(null);
+                      notify('Chicken Road set to Auto Random', 'info');
+                    } catch (err: any) {
+                      notify(err.message, 'err');
+                    }
+                  }}
+                  className="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300"
+                >
+                  Reset Auto
                 </button>
               </div>
             </div>

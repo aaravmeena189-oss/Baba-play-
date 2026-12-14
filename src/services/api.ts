@@ -10,20 +10,36 @@ import type {
   WithdrawRecord,
 } from '../types';
 
-// Tokens held strictly in memory (never localStorage/sessionStorage)
-let userToken: string | null = null;
-let adminToken: string | null = null;
+// Tokens persisted in localStorage for session survival across page/APK refreshes
+let userToken: string | null = window.localStorage.getItem('babaplay_user_token');
+let adminToken: string | null = window.localStorage.getItem('babaplay_admin_token');
 
 export function setUserToken(t: string | null) {
   userToken = t;
+  if (t) {
+    window.localStorage.setItem('babaplay_user_token', t);
+  } else {
+    window.localStorage.removeItem('babaplay_user_token');
+  }
 }
 export function getUserToken(): string | null {
+  if (!userToken) {
+    userToken = window.localStorage.getItem('babaplay_user_token');
+  }
   return userToken;
 }
 export function setAdminToken(t: string | null) {
   adminToken = t;
+  if (t) {
+    window.localStorage.setItem('babaplay_admin_token', t);
+  } else {
+    window.localStorage.removeItem('babaplay_admin_token');
+  }
 }
 export function getAdminToken(): string | null {
+  if (!adminToken) {
+    adminToken = window.localStorage.getItem('babaplay_admin_token');
+  }
   return adminToken;
 }
 
@@ -140,6 +156,12 @@ export const api = {
       body: JSON.stringify(payload),
     }),
 
+  cancelDeposit: (orderId: string) =>
+    request<{ user: UserProfile; deposits: DepositRecord[]; withdraws: WithdrawRecord[] }>('/api/wallet/deposit/cancel', {
+      method: 'POST',
+      body: JSON.stringify({ orderId }),
+    }),
+
   submitWithdraw: (payload: { channel: string; amount: number }) =>
     request<{ user: UserProfile }>('/api/wallet/withdraw', {
       method: 'POST',
@@ -158,9 +180,12 @@ export const api = {
     }),
 
   spinWheel: () =>
-    request<{ user: UserProfile; won: number }>('/api/rewards/spin', {
+    request<{ user: UserProfile; won: number; records: any[] }>('/api/rewards/spin', {
       method: 'POST',
     }),
+
+  getSpinRecords: () =>
+    request<{ records: any[] }>('/api/rewards/spin/records'),
 
   claimFirstDeposit: (tierAmount: number) =>
     request<{ user: UserProfile; bonus: number }>('/api/rewards/first-deposit', {
@@ -218,6 +243,12 @@ export const api = {
       method: 'POST',
     }),
 
+  spinSlots: (payload: { bet: number }) =>
+    request<{ user: UserProfile; reels: string[]; mult: number; win: number }>('/api/games/slots/spin', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }),
+
   // Admin APIs
   adminAuth: (pin: string) =>
     request<{ token: string }>('/api/admin/auth', {
@@ -230,6 +261,8 @@ export const api = {
       users: UserProfile[];
       deposits: DepositRecord[];
       withdraws: WithdrawRecord[];
+      spinRecords: any[];
+      spinStatsToday: { count: number; total: number };
       config: AppConfig;
       games: AdminLiveGameSnapshot;
     }>(`/api/admin/overview?wingoMode=${encodeURIComponent(wingoMode)}`, {}, true),
@@ -258,6 +291,13 @@ export const api = {
       true,
     ),
 
+  adminSetWheelBalance: (mobile: string, amount: number) =>
+    request<{ user: UserProfile }>(
+      `/api/admin/users/${encodeURIComponent(mobile)}/wheel`,
+      { method: 'POST', body: JSON.stringify({ amount }) },
+      true,
+    ),
+
   adminWithdrawStatus: (id: string, status: 'Pending' | 'Approved' | 'Success' | 'Rejected') =>
     request<{ ok: boolean }>(
       `/api/admin/withdraws/${encodeURIComponent(id)}/status`,
@@ -275,10 +315,10 @@ export const api = {
   adminUpdateConfig: (patch: Partial<AppConfig>) =>
     request<AppConfig>('/api/admin/config', { method: 'POST', body: JSON.stringify(patch) }, true),
 
-  adminWingoForce: (num: number | null) =>
-    request<{ wingoForceNum: number | null }>(
+  adminWingoForce: (modeKey: WingoModeKey, num: number | null) =>
+    request<{ wingoForceNums: Record<WingoModeKey, number | null> }>(
       '/api/admin/games/wingo-force',
-      { method: 'POST', body: JSON.stringify({ num }) },
+      { method: 'POST', body: JSON.stringify({ modeKey, num }) },
       true,
     ),
 
@@ -288,4 +328,31 @@ export const api = {
       { method: 'POST', body: JSON.stringify(payload) },
       true,
     ),
+
+  adminChickenForce: (mode: 'safe' | 'crash' | null) =>
+    request<{ chickenForce: string | null }>(
+      '/api/admin/games/chicken-force',
+      { method: 'POST', body: JSON.stringify({ mode }) },
+      true,
+    ),
+
+  redeemGift: (code: string) =>
+    request<{ user: UserProfile; amount: number; message: string }>('/api/rewards/gift/redeem', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    }),
+
+  getAdminGiftCodes: () =>
+    request<{ codes: any[]; claims: any[] }>('/api/admin/gift-codes', {}, true),
+
+  createAdminGiftCode: (payload: { code: string; amount: number; maxUses: number }) =>
+    request<{ ok: boolean; codes: any[] }>('/api/admin/gift-codes', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    }, true),
+
+  deleteAdminGiftCode: (id: string) =>
+    request<{ ok: boolean; codes: any[] }>(`/api/admin/gift-codes/${id}`, {
+      method: 'DELETE',
+    }, true),
 };

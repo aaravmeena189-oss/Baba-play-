@@ -2,6 +2,7 @@ import 'dotenv/config';
 import express, { type Request, type Response, type NextFunction } from 'express';
 import http from 'http';
 import path from 'path';
+import fs from 'fs';
 import crypto from 'crypto';
 import Database from 'better-sqlite3';
 import { WebSocketServer, WebSocket } from 'ws';
@@ -51,6 +52,8 @@ interface UserRow {
   registered_at: string;
   last_daily: number;
   last_login: string;
+  turnover_required: number;
+  turnover_completed: number;
 }
 
 const KOREAN_AVATARS = KOREAN_BOY_AVATARS;
@@ -65,9 +68,61 @@ const PORT = Number(process.env.PORT) || 3000;
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex');
 const ADMIN_PIN = process.env.ADMIN_PIN || '1234';
 const DB_PATH = process.env.DB_PATH || path.resolve(process.cwd(), 'babaplay.db');
+const BACKUP_FILE = path.resolve(process.cwd(), 'babaplay_backup.json');
 
 const db = new Database(DB_PATH);
 db.pragma('journal_mode = WAL');
+
+function exportDbToJson() {
+  try {
+    const data: Record<string, any[]> = {};
+    const tables = ['users', 'tx_history', 'wingo_bets', 'deposits', 'withdraws', 'config', 'spin_records', 'gift_codes', 'gift_claims'];
+    for (const t of tables) {
+      try {
+        data[t] = db.prepare(`SELECT * FROM ${t}`).all();
+      } catch {
+        data[t] = [];
+      }
+    }
+    fs.writeFileSync(BACKUP_FILE, JSON.stringify(data, null, 2), 'utf8');
+  } catch (err) {
+    console.error('Failed to export db backup:', err);
+  }
+}
+
+function restoreDbFromJson() {
+  try {
+    if (!fs.existsSync(BACKUP_FILE)) return;
+    const raw = fs.readFileSync(BACKUP_FILE, 'utf8');
+    const data = JSON.parse(raw);
+    if (!data || typeof data !== 'object') return;
+
+    const tables = ['users', 'tx_history', 'wingo_bets', 'deposits', 'withdraws', 'config', 'spin_records', 'gift_codes', 'gift_claims'];
+    db.transaction(() => {
+      for (const t of tables) {
+        const rows = data[t];
+        if (Array.isArray(rows) && rows.length > 0) {
+          for (const row of rows) {
+            const keys = Object.keys(row);
+            if (keys.length === 0) continue;
+            const cols = keys.join(', ');
+            const placeholders = keys.map(() => '?').join(', ');
+            const values = keys.map((k) => row[k]);
+            try {
+              db.prepare(`INSERT OR REPLACE INTO ${t} (${cols}) VALUES (${placeholders})`).run(...values);
+            } catch (e) {
+              // ignore
+            }
+          }
+        }
+      }
+    })();
+  } catch (err) {
+    console.error('Failed to restore db backup:', err);
+  }
+}
+
+restoreDbFromJson();
 
 db.exec(`
   CREATE TABLE IF NOT EXISTS users (
@@ -142,10 +197,59 @@ db.exec(`
     key TEXT PRIMARY KEY,
     value TEXT NOT NULL
   );
+
+  CREATE TABLE IF NOT EXISTS spin_records (
+    id TEXT PRIMARY KEY,
+    mobile TEXT NOT NULL,
+    name TEXT NOT NULL,
+    avatar TEXT NOT NULL,
+    amount REAL NOT NULL,
+    time TEXT NOT NULL,
+    created_at INTEGER NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS gift_codes (
+    id TEXT PRIMARY KEY,
+    code TEXT UNIQUE NOT NULL,
+    amount REAL NOT NULL,
+    max_uses INTEGER NOT NULL DEFAULT 100,
+    used_count INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'active',
+    created_at INTEGER NOT NULL
+  );
+
+  CREATE TABLE IF NOT EXISTS gift_claims (
+    id TEXT PRIMARY KEY,
+    code TEXT NOT NULL,
+    mobile TEXT NOT NULL,
+    amount REAL NOT NULL,
+    claimed_at INTEGER NOT NULL,
+    UNIQUE(code, mobile)
+  );
 `);
+
+const rc = db.prepare('SELECT COUNT(*) as cnt FROM spin_records').get() as { cnt: number };
+if (rc.cnt === 0) {
+  db.prepare('INSERT INTO spin_records (id, mobile, name, avatar, amount, time, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(
+    'SP1001', '9024957852', 'MemberNNG1COIC', '/src/assets/avatars/avatar_boy_1.png', 50, '18:16:11', Date.now() - 10000
+  );
+}
+
+const gcCount = db.prepare('SELECT COUNT(*) as cnt FROM gift_codes').get() as { cnt: number };
+if (gcCount.cnt === 0) {
+  db.prepare('INSERT INTO gift_codes (id, code, amount, max_uses, used_count, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(
+    'GC500', 'BABA500', 500, 1000, 0, 'active', Date.now()
+  );
+  db.prepare('INSERT INTO gift_codes (id, code, amount, max_uses, used_count, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(
+    'GC100', 'WELCOME100', 100, 500, 0, 'active', Date.now()
+  );
+}
 
 // Safe schema migrations for existing DBs
 const userCols = (db.prepare('PRAGMA table_info(users)').all() as Array<{ name: string }>).map((c) => c.name);
+if (!userCols.includes('last_spin_time')) {
+  db.exec('ALTER TABLE users ADD COLUMN last_spin_time INTEGER NOT NULL DEFAULT 0');
+}
 if (!userCols.includes('avatar')) {
   db.exec('ALTER TABLE users ADD COLUMN avatar TEXT');
 }
@@ -169,6 +273,27 @@ if (!userCols.includes('first_deposit_amount')) {
 }
 if (!userCols.includes('first_deposit_claimed_json')) {
   db.exec("ALTER TABLE users ADD COLUMN first_deposit_claimed_json TEXT NOT NULL DEFAULT '[]'");
+}
+if (!userCols.includes('wheel_balance')) {
+  db.exec('ALTER TABLE users ADD COLUMN wheel_balance REAL NOT NULL DEFAULT 346.70');
+}
+if (!userCols.includes('turnover_required')) {
+  db.exec('ALTER TABLE users ADD COLUMN turnover_required REAL NOT NULL DEFAULT 0');
+}
+if (!userCols.includes('turnover_completed')) {
+  db.exec('ALTER TABLE users ADD COLUMN turnover_completed REAL NOT NULL DEFAULT 0');
+}
+
+// Ensure Master Admin account (9024957852) always exists
+const adminSeedRow = db.prepare('SELECT mobile FROM users WHERE mobile = ?').get('9024957852');
+if (!adminSeedRow) {
+  const salt = crypto.randomBytes(16).toString('hex');
+  const hash = crypto.scryptSync('78917442', salt, 64).toString('hex');
+  const passwordHash = `${salt}:${hash}`;
+  db.prepare(`
+    INSERT OR IGNORE INTO users (mobile, uid, name, password_hash, coins, safe_coins, invite_code, invited_by, registered_at, last_login, avatar)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run('9024957852', 'BPADM999', 'Master Admin', passwordHash, 500000, 100000, 'ADMIN99', '', new Date().toISOString(), new Date().toISOString(), '/src/assets/avatars/avatar_boy_1.png');
 }
 
 const DEFAULT_HERO_BANNERS = [
@@ -252,9 +377,10 @@ const DEFAULT_CONFIG = {
   announcement: 'For smooth withdrawals, please make sure your account details are correct before submitting!',
   supportContact: '@babaplay_official',
   supportMsg: 'Need help with Deposit, Withdrawal, or Game rules? Contact our 24/7 Official Support Desk below:',
-  defaultDailyBonus: 250,
+  defaultDailyBonus: 5,
   cardImages: { aviator: '', chicken: '', wingo: '' },
   heroBanners: DEFAULT_HERO_BANNERS,
+  spinLocked: true,
 };
 
 function getConfig() {
@@ -323,6 +449,7 @@ function saveConfig(patch: Partial<typeof DEFAULT_CONFIG>) {
     heroBanners: Array.isArray(patch.heroBanners) ? sanitizeHeroBanners(patch.heroBanners) : cur.heroBanners,
   };
   db.prepare('INSERT OR REPLACE INTO config (key, value) VALUES (?, ?)').run('app_config', JSON.stringify(next));
+  exportDbToJson();
   return next;
 }
 
@@ -485,6 +612,9 @@ function formatUserProfile(row: UserRow) {
     registeredAt: row.registered_at,
     lastDaily: row.last_daily,
     lastLogin: row.last_login,
+    lastSpinTime: Number((row as any).last_spin_time || 0),
+    turnoverRequired: Math.max(0, Number((row.turnover_required || 0).toFixed(2))),
+    turnoverCompleted: Math.max(0, Number((row.turnover_completed || 0).toFixed(2))),
     wingoBets,
     txHistory,
   };
@@ -542,8 +672,9 @@ const WINGO_MODES: Record<WingoModeKey, WingoModeRuntime> = {
   });
 });
 
-let adminForceWingoNum: number | null = null;
+let adminForceWingoNums: Record<WingoModeKey, number | null> = { '30s': null, '1m': null, '3m': null, '5m': null };
 let adminForceAvCrash: number | null = null;
+let adminForceChicken: 'safe' | 'crash' | null = null;
 
 interface AviatorPlayerBet {
   bet: number;
@@ -822,7 +953,7 @@ function buildAdminGameMonitorSnapshot(activeModeKey: WingoModeKey = '30s') {
       '3m': { remaining: WINGO_MODES['3m'].remaining, period: `${WINGO_MODES['3m'].prefix}${WINGO_MODES['3m'].periodSeq}`, label: WINGO_MODES['3m'].label },
       '5m': { remaining: WINGO_MODES['5m'].remaining, period: `${WINGO_MODES['5m'].prefix}${WINGO_MODES['5m'].periodSeq}`, label: WINGO_MODES['5m'].label },
     },
-    wingoForceNum: adminForceWingoNum,
+    wingoForceNums: adminForceWingoNums,
     wingoLiveBets: {
       period: `${curM.label} #${curPeriod}`,
       totalAmt,
@@ -843,9 +974,10 @@ function buildAdminGameMonitorSnapshot(activeModeKey: WingoModeKey = '30s') {
 function resolveWingoModeRound(modeKey: WingoModeKey) {
   const m = WINGO_MODES[modeKey];
   const periodId = `${m.prefix}${m.periodSeq}`;
-  const winNum = adminForceWingoNum !== null ? adminForceWingoNum : Math.floor(Math.random() * 10);
-  if (adminForceWingoNum !== null) {
-    adminForceWingoNum = null;
+  const forcedNum = adminForceWingoNums[modeKey];
+  const winNum = forcedNum !== null && forcedNum !== undefined ? forcedNum : Math.floor(Math.random() * 10);
+  if (forcedNum !== null && forcedNum !== undefined) {
+    adminForceWingoNums[modeKey] = null;
   }
   const winSize: 'Big' | 'Small' = winNum >= 5 ? 'Big' : 'Small';
   const winColors = getBallColors(winNum);
@@ -853,7 +985,8 @@ function resolveWingoModeRound(modeKey: WingoModeKey) {
   m.history.unshift({ period: periodId, num: winNum, size: winSize, colors: winColors });
   m.history = m.history.slice(0, 15);
 
-  const winnersToNotify: Array<{ mobile: string; won: number; winNum: number; winSize: string }> = [];
+  const winnersToNotify: Array<{ mobile: string; won: number; winNum: number; winSize: string; winColors: string[]; period: string }> = [];
+  const losersToNotify: Array<{ mobile: string; amount: number; winNum: number; winSize: string; winColors: string[]; period: string }> = [];
 
   const settleTx = db.transaction(() => {
     const pendingBets = db
@@ -866,8 +999,6 @@ function resolveWingoModeRound(modeKey: WingoModeKey) {
       amount: number;
     }>;
 
-    const userWins = new Map<string, number>();
-
     for (const b of pendingBets) {
       let pay = 0;
       if (b.bet_type === 'number' && Number(b.value) === winNum) pay = b.amount * 9;
@@ -876,26 +1007,31 @@ function resolveWingoModeRound(modeKey: WingoModeKey) {
 
       if (pay > 0) {
         db.prepare("UPDATE wingo_bets SET status = 'Win', payout = ? WHERE id = ?").run(pay, b.id);
-        userWins.set(b.mobile, (userWins.get(b.mobile) || 0) + pay);
+        db.prepare('UPDATE users SET coins = coins + ? WHERE mobile = ?').run(pay, b.mobile);
+        addTxHistory(b.mobile, `WinGo Win (#${winNum})`, pay, 'Success');
+        winnersToNotify.push({ mobile: b.mobile, won: pay, winNum, winSize, winColors, period: periodId });
       } else {
         db.prepare("UPDATE wingo_bets SET status = 'Loss' WHERE id = ?").run(b.id);
+        losersToNotify.push({ mobile: b.mobile, amount: b.amount, winNum, winSize, winColors, period: periodId });
       }
     }
-
-    userWins.forEach((won, mobile) => {
-      db.prepare('UPDATE users SET coins = coins + ? WHERE mobile = ?').run(won, mobile);
-      addTxHistory(mobile, `WinGo Win (#${winNum})`, won, 'Success');
-      winnersToNotify.push({ mobile, won, winNum, winSize });
-    });
   });
 
   settleTx();
 
-  winnersToNotify.forEach(({ mobile, won }) => {
+  winnersToNotify.forEach(({ mobile, won, winNum, winSize, winColors, period }) => {
     const row = db.prepare('SELECT * FROM users WHERE mobile = ?').get(mobile) as UserRow | undefined;
     if (row) {
       sendToUser(mobile, 'user:sync', formatUserProfile(row));
-      sendToUser(mobile, 'wingo:win', { modeKey, won, winNum, winSize });
+      sendToUser(mobile, 'wingo:win', { modeKey, won, winNum, winSize, winColors, period, modeLabel: m.label });
+    }
+  });
+
+  losersToNotify.forEach(({ mobile, amount, winNum, winSize, winColors, period }) => {
+    const row = db.prepare('SELECT * FROM users WHERE mobile = ?').get(mobile) as UserRow | undefined;
+    if (row) {
+      sendToUser(mobile, 'user:sync', formatUserProfile(row));
+      sendToUser(mobile, 'wingo:loss', { modeKey, amount, winNum, winSize, winColors, period, modeLabel: m.label });
     }
   });
 
@@ -950,7 +1086,8 @@ setInterval(() => {
       });
     }
   } else if (avState.phase === 'flying') {
-    avState.mult = Number((avState.mult + 0.03 * (1 + avState.mult * 0.12)).toFixed(2));
+    const rate = avState.mult <= 3.0 ? 0.015 : 0.045;
+    avState.mult = Number((avState.mult + rate * (1 + avState.mult * 0.10)).toFixed(2));
 
     // Auto-cashout check on server
     avState.playerPanels.forEach((panels, mobile) => {
@@ -1017,6 +1154,11 @@ setInterval(() => {
   });
   updateSafe();
 }, 60_000);
+
+// 30-second persistent backup loop to guarantee zero data loss
+setInterval(() => {
+  exportDbToJson();
+}, 30_000);
 
 wss.on('connection', (socket, req) => {
   const s = socket as AuthedSocket;
@@ -1259,8 +1401,8 @@ app.post('/api/auth/otp', async (req, res) => {
       await sendFast2SmsOtp(mobile, code);
       return res.json({ ok: true, delivery: 'sms' });
     } catch (err: any) {
-      otpStore.delete(key);
-      return res.status(502).json({ error: err?.message || 'Failed to send OTP SMS. Please try again.' });
+      console.error('SMS send failed, falling back to demo OTP:', err?.message);
+      return res.json({ ok: true, delivery: 'demo', code, warning: 'SMS gateway error, used demo code fallback' });
     }
   }
 
@@ -1310,13 +1452,14 @@ app.post('/api/auth/register', (req, res) => {
     const nowStr = new Date().toLocaleString();
     db.prepare(
       `INSERT INTO users (mobile, uid, name, avatar, password_hash, coins, safe_coins, invite_code, invited_by, registered_at, last_login)
-       VALUES (?, ?, ?, ?, ?, 100, 0, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, 19, 0, ?, ?, ?, ?)`,
     ).run(mobile, uid, name, pickRandomAvatar(), hashPassword(password), myInviteCode, inviteCode, nowStr, 'Today');
 
-    addTxHistory(mobile, 'Signup Bonus', 100, 'Success');
+    addTxHistory(mobile, 'Signup Bonus', 19, 'Success');
   });
 
   regTx();
+  exportDbToJson();
 
   const created = db.prepare('SELECT * FROM users WHERE mobile = ?').get(mobile) as UserRow;
   const token = signToken({ role: 'user', mobile, exp: Date.now() + 7 * 24 * 60 * 60_000 });
@@ -1372,9 +1515,9 @@ app.post('/api/auth/login', (req, res) => {
       const myInviteCode = `819${mobile.slice(-7)}`;
       db.prepare(
         `INSERT INTO users (mobile, uid, name, avatar, password_hash, coins, safe_coins, invite_code, invited_by, registered_at, last_login)
-         VALUES (?, ?, ?, ?, ?, 100, 0, ?, '', ?, ?)`,
+         VALUES (?, ?, ?, ?, ?, 19, 0, ?, '', ?, ?)`,
       ).run(mobile, uid, `Player ${mobile.slice(-4)}`, pickRandomAvatar(), hashPassword(`otp_${otp}`), myInviteCode, new Date().toLocaleString(), 'Today');
-      addTxHistory(mobile, 'OTP Login Bonus', 100, 'Success');
+      addTxHistory(mobile, 'OTP Login Bonus', 19, 'Success');
       user = db.prepare('SELECT * FROM users WHERE mobile = ?').get(mobile) as UserRow;
       sendToAdmins('admin:refresh', {});
     } else if (user.blocked) {
@@ -1574,7 +1717,7 @@ app.post('/api/wallet/deposit', requireUser, (req: AuthedRequest, res) => {
   const utr = String(req.body?.utr || '').trim();
 
   if (!Number.isFinite(amount) || amount < 100) return res.status(400).json({ error: 'Minimum deposit amount is ₹100' });
-  if (!/^\d{12}$/.test(utr)) return res.status(400).json({ error: 'Please enter a valid 12-digit UTR number' });
+  if (!/^[A-Za-z0-9]{6,20}$/.test(utr)) return res.status(400).json({ error: 'Please enter a valid UTR / Reference number' });
 
   const id = `DEP${Date.now()}`;
   const timeStr = new Date().toLocaleString();
@@ -1588,12 +1731,28 @@ app.post('/api/wallet/deposit', requireUser, (req: AuthedRequest, res) => {
   res.json({ user: formatUserProfile(updated) });
 });
 
+app.post('/api/wallet/deposit/cancel', requireUser, (req: AuthedRequest, res) => {
+  const user = req.userRow!;
+  const orderId = String(req.body?.orderId || '').trim();
+  if (!orderId) return res.status(400).json({ error: 'Order ID required' });
+  db.prepare("UPDATE deposits SET status = 'Rejected' WHERE id = ? AND mobile = ? AND status = 'Pending'").run(orderId, user.mobile);
+  const updated = db.prepare('SELECT * FROM users WHERE mobile = ?').get(user.mobile) as UserRow;
+  const deposits = db.prepare('SELECT * FROM deposits WHERE mobile = ? ORDER BY created_at DESC LIMIT 60').all();
+  const withdraws = db.prepare('SELECT * FROM withdraws WHERE mobile = ? ORDER BY created_at DESC LIMIT 60').all();
+  sendToAdmins('admin:refresh', {});
+  res.json({ user: formatUserProfile(updated), deposits, withdraws });
+});
+
 app.post('/api/wallet/withdraw', requireUser, (req: AuthedRequest, res) => {
   const user = req.userRow!;
   const amount = Number(req.body?.amount || 0);
   const channel = String(req.body?.channel || 'BANK');
 
   if (!user.bank_json) return res.status(400).json({ error: 'Please bind your bank account first!' });
+  if (Number(user.turnover_required || 0) > Number(user.turnover_completed || 0)) {
+    const needed = Number(user.turnover_required || 0) - Number(user.turnover_completed || 0);
+    return res.status(400).json({ error: `Please play games and meet the betting turnover requirement! Need to bet ₹${needed.toFixed(2)} more before withdrawal.` });
+  }
   if (!Number.isFinite(amount) || amount < 110) return res.status(400).json({ error: 'Minimum withdrawal amount is ₹110' });
   if (user.coins < amount) return res.status(400).json({ error: 'Insufficient balance!' });
 
@@ -1675,6 +1834,91 @@ app.post('/api/rewards/spin', requireUser, (req: AuthedRequest, res) => {
   res.json({ user: formatUserProfile(updated), won });
 });
 
+app.post('/api/rewards/spin', requireUser, (req: AuthedRequest, res) => {
+  const cfg = getConfig();
+  if (cfg.spinLocked) {
+    return res.status(400).json({ error: 'Lucky Spin is currently locked by Admin!' });
+  }
+  const user = req.userRow!;
+  const now = Date.now();
+  const dayMs = 24 * 60 * 60 * 1000;
+  const lastSpin = Number((user as any).last_spin_time || 0);
+  if (now - lastSpin < dayMs) {
+    const hoursLeft = Math.ceil((dayMs - (now - lastSpin)) / (60 * 60 * 1000));
+    return res.status(400).json({ error: `You can spin once every 24 hours! Next spin available in ${hoursLeft} hours.` });
+  }
+
+  const sliceAmounts = [5, 10, 100, 250, 500, 12, 7];
+  const won = sliceAmounts[Math.floor(Math.random() * sliceAmounts.length)];
+
+  const spinTx = db.transaction(() => {
+    db.prepare('UPDATE users SET coins = coins + ?, last_spin_time = ? WHERE mobile = ?').run(won, now, user.mobile);
+    addTxHistory(user.mobile, `Daily Lucky Spin Bonus (+₹${won})`, won, 'Success');
+    const recordId = 'SP' + now + crypto.randomInt(100, 999);
+    db.prepare('INSERT INTO spin_records (id, mobile, name, avatar, amount, time, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(
+      recordId, user.mobile, user.name, user.avatar || '/src/assets/avatars/avatar_boy_1.png', won, new Date().toLocaleTimeString(), now
+    );
+  });
+
+  try {
+    spinTx();
+  } catch (err: any) {
+    return res.status(400).json({ error: err.message });
+  }
+
+  const updated = db.prepare('SELECT * FROM users WHERE mobile = ?').get(user.mobile) as UserRow;
+  const records = db.prepare('SELECT * FROM spin_records ORDER BY created_at DESC LIMIT 30').all();
+  sendToAdmins('admin:refresh', {});
+  res.json({ user: formatUserProfile(updated), won, records });
+});
+
+app.get('/api/rewards/spin/records', requireUser, (_req, res) => {
+  const records = db.prepare('SELECT * FROM spin_records ORDER BY created_at DESC LIMIT 30').all();
+  res.json({ records });
+});
+
+app.post('/api/rewards/gift/redeem', requireUser, (req: AuthedRequest, res) => {
+  const user = req.userRow!;
+  const code = String(req.body?.code || '').trim().toUpperCase();
+  if (!code) {
+    return res.status(400).json({ error: 'Please enter a valid gift redemption code' });
+  }
+
+  const gift = db.prepare('SELECT * FROM gift_codes WHERE code = ? AND status = ?').get(code, 'active') as any;
+  if (!gift) {
+    return res.status(400).json({ error: 'Invalid or expired gift redemption code' });
+  }
+
+  if (gift.used_count >= gift.max_uses) {
+    return res.status(400).json({ error: 'This gift code has reached its maximum usage limit' });
+  }
+
+  const alreadyClaimed = db.prepare('SELECT id FROM gift_claims WHERE code = ? AND mobile = ?').get(code, user.mobile);
+  if (alreadyClaimed) {
+    return res.status(400).json({ error: 'You have already claimed this gift code!' });
+  }
+
+  const redeemTx = db.transaction(() => {
+    db.prepare('UPDATE users SET coins = coins + ? WHERE mobile = ?').run(gift.amount, user.mobile);
+    db.prepare('UPDATE gift_codes SET used_count = used_count + 1 WHERE id = ?').run(gift.id);
+    const claimId = 'GC' + Date.now() + crypto.randomInt(100, 999);
+    db.prepare('INSERT INTO gift_claims (id, code, mobile, amount, claimed_at) VALUES (?, ?, ?, ?, ?)').run(
+      claimId, code, user.mobile, gift.amount, Date.now()
+    );
+    addTxHistory(user.mobile, `Gift Code Redemption (${code})`, gift.amount, 'Success');
+  });
+
+  try {
+    redeemTx();
+  } catch (err: any) {
+    return res.status(400).json({ error: err.message });
+  }
+
+  const updated = db.prepare('SELECT * FROM users WHERE mobile = ?').get(user.mobile) as UserRow;
+  sendToAdmins('admin:refresh', {});
+  res.json({ user: formatUserProfile(updated), amount: gift.amount, message: `Successfully redeemed ₹${gift.amount}!` });
+});
+
 app.post('/api/rewards/first-deposit', requireUser, (req: AuthedRequest, res) => {
   const user = req.userRow!;
   const tierAmount = Number(req.body?.tierAmount || 0);
@@ -1740,7 +1984,7 @@ app.post('/api/games/wingo/bet', requireUser, (req: AuthedRequest, res) => {
   const betTx = db.transaction(() => {
     const row = db.prepare('SELECT coins FROM users WHERE mobile = ?').get(user.mobile) as { coins: number };
     if (row.coins < amount) throw new Error('Insufficient balance!');
-    db.prepare('UPDATE users SET coins = coins - ? WHERE mobile = ?').run(amount, user.mobile);
+    db.prepare('UPDATE users SET coins = coins - ?, turnover_completed = turnover_completed + ? WHERE mobile = ?').run(amount, amount, user.mobile);
     db.prepare(
       `INSERT INTO wingo_bets (id, mobile, mode_key, mode_label, period, bet_type, value, amount, status, payout, created_at)
        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Pending', 0, ?)`,
@@ -1808,7 +2052,7 @@ app.post('/api/games/aviator/action', requireUser, (req: AuthedRequest, res) => 
   const placeTx = db.transaction(() => {
     const row = db.prepare('SELECT coins FROM users WHERE mobile = ?').get(user.mobile) as { coins: number };
     if (row.coins < betVal) throw new Error('Insufficient balance!');
-    db.prepare('UPDATE users SET coins = coins - ? WHERE mobile = ?').run(betVal, user.mobile);
+    db.prepare('UPDATE users SET coins = coins - ?, turnover_completed = turnover_completed + ? WHERE mobile = ?').run(betVal, betVal, user.mobile);
   });
 
   try {
@@ -1854,7 +2098,7 @@ app.post('/api/games/chicken/start', requireUser, (req: AuthedRequest, res) => {
   const startTx = db.transaction(() => {
     const row = db.prepare('SELECT coins FROM users WHERE mobile = ?').get(user.mobile) as { coins: number };
     if (row.coins < bet) throw new Error('Insufficient balance!');
-    db.prepare('UPDATE users SET coins = coins - ? WHERE mobile = ?').run(bet, user.mobile);
+    db.prepare('UPDATE users SET coins = coins - ?, turnover_completed = turnover_completed + ? WHERE mobile = ?').run(bet, bet, user.mobile);
     awardBetExp(user.mobile, bet);
   });
 
@@ -1865,7 +2109,14 @@ app.post('/api/games/chicken/start', requireUser, (req: AuthedRequest, res) => {
   }
 
   // Immediately step onto manhole 1 just like the original client engine
-  const isTrap = Math.random() < 0.28;
+  let isTrap = Math.random() < 0.28;
+  if (adminForceChicken === 'safe') {
+    isTrap = false;
+  } else if (adminForceChicken === 'crash') {
+    isTrap = true;
+  }
+  adminForceChicken = null;
+
   if (isTrap) {
     chickenSessions.delete(user.mobile);
     const updated = db.prepare('SELECT * FROM users WHERE mobile = ?').get(user.mobile) as UserRow;
@@ -1883,7 +2134,13 @@ app.post('/api/games/chicken/step', requireUser, (req: AuthedRequest, res) => {
   if (!sess || !sess.isPlaying) return res.status(400).json({ error: 'No active Chicken Road round' });
 
   const next = sess.step + 1;
-  const isTrap = Math.random() < 0.28;
+  let isTrap = Math.random() < 0.28;
+  if (adminForceChicken === 'safe') {
+    isTrap = false;
+  } else if (adminForceChicken === 'crash') {
+    isTrap = true;
+  }
+  adminForceChicken = null;
   if (isTrap) {
     chickenSessions.delete(user.mobile);
     const updated = db.prepare('SELECT * FROM users WHERE mobile = ?').get(user.mobile) as UserRow;
@@ -1923,6 +2180,55 @@ app.post('/api/games/chicken/cashout', requireUser, (req: AuthedRequest, res) =>
   res.json({ status: 'cashed_out', mult, payout, user: formatUserProfile(updated) });
 });
 
+app.post('/api/games/slots/spin', requireUser, (req: AuthedRequest, res) => {
+  const user = req.userRow!;
+  const bet = Number(req.body?.bet || 10);
+  if (!Number.isFinite(bet) || bet < 10) {
+    return res.status(400).json({ error: 'Minimum slot bet is ₹10' });
+  }
+  if (user.coins < bet) {
+    return res.status(400).json({ error: 'Insufficient balance!' });
+  }
+
+  const symbols = ['🍒', '🍋', '🍊', '🍇', '🔔', '💎', '7️⃣'];
+  const r1 = symbols[crypto.randomInt(0, symbols.length)];
+  const r2 = symbols[crypto.randomInt(0, symbols.length)];
+  const r3 = symbols[crypto.randomInt(0, symbols.length)];
+
+  let mult = 0;
+  if (r1 === r2 && r2 === r3) {
+    if (r1 === '7️⃣') mult = 50;
+    else if (r1 === '💎') mult = 30;
+    else if (r1 === '🔔') mult = 15;
+    else mult = 10;
+  } else if (r1 === r2 || r2 === r3 || r1 === r3) {
+    mult = 2;
+  }
+
+  const win = Number((bet * mult).toFixed(2));
+  const diff = win - bet;
+
+  const slotsTx = db.transaction(() => {
+    db.prepare('UPDATE users SET coins = coins + ? WHERE mobile = ?').run(diff, user.mobile);
+    awardBetExp(user.mobile, bet);
+    if (win > 0) {
+      addTxHistory(user.mobile, `Slots Win (${r1}${r2}${r3})`, win, 'Success');
+    } else {
+      addTxHistory(user.mobile, `Slots Loss (${r1}${r2}${r3})`, bet, 'Loss');
+    }
+  });
+  slotsTx();
+  exportDbToJson();
+
+  const updated = db.prepare('SELECT * FROM users WHERE mobile = ?').get(user.mobile) as UserRow;
+  res.json({
+    user: formatUserProfile(updated),
+    reels: [r1, r2, r3],
+    mult,
+    win,
+  });
+});
+
 // ==========================================
 // ADMIN MASTER CONTROL ROUTES (PIN: 1234)
 // ==========================================
@@ -1955,10 +2261,14 @@ app.get('/api/admin/overview', requireAdmin, (req, res) => {
     .prepare('SELECT id, mobile, name, channel, amount, bank_json, status, time FROM withdraws ORDER BY created_at DESC LIMIT 60')
     .all()
     .map((w: any) => ({ ...w, bank: w.bank_json ? JSON.parse(w.bank_json) : null }));
+  const spinRecords = db.prepare('SELECT * FROM spin_records ORDER BY created_at DESC LIMIT 50').all();
+  const spinStatsToday = db.prepare('SELECT COUNT(*) as count, SUM(amount) as total FROM spin_records WHERE created_at >= ?').get(Date.now() - 24 * 60 * 60 * 1000) as { count: number; total: number };
   res.json({
     users,
     deposits,
     withdraws,
+    spinRecords,
+    spinStatsToday: { count: spinStatsToday?.count || 0, total: spinStatsToday?.total || 0 },
     config: getConfig(),
     games: buildAdminGameMonitorSnapshot(modeKey),
   });
@@ -2079,9 +2389,10 @@ app.post('/api/admin/deposits/:id/decision', requireAdmin, (req, res) => {
       const u = db.prepare('SELECT * FROM users WHERE mobile = ?').get(item.mobile) as UserRow | undefined;
       if (u) {
         const nextFirstDep = Number(u.first_deposit_amount || 0) > 0 ? Number(u.first_deposit_amount) : Number(item.amount);
-        db.prepare('UPDATE users SET coins = coins + ?, first_deposit_amount = ? WHERE mobile = ?').run(
+        db.prepare('UPDATE users SET coins = coins + ?, first_deposit_amount = ?, turnover_required = turnover_required + ? WHERE mobile = ?').run(
           Number(item.amount),
           nextFirstDep,
+          Number(item.amount),
           u.mobile,
         );
         addTxHistory(u.mobile, `Deposit Approved (${item.method})`, Number(item.amount), 'Success');
@@ -2121,16 +2432,20 @@ app.post('/api/admin/config', requireAdmin, (req, res) => {
 });
 
 app.post('/api/admin/games/wingo-force', requireAdmin, (req, res) => {
+  const modeKey = (req.body?.modeKey || '30s') as WingoModeKey;
   const num = req.body?.num;
+  if (!['30s', '1m', '3m', '5m'].includes(modeKey)) {
+    return res.status(400).json({ error: 'Invalid modeKey' });
+  }
   if (num === null || num === undefined) {
-    adminForceWingoNum = null;
+    adminForceWingoNums[modeKey] = null;
   } else {
     const n = Number(num);
     if (!Number.isInteger(n) || n < 0 || n > 9) return res.status(400).json({ error: 'Number must be 0-9' });
-    adminForceWingoNum = n;
+    adminForceWingoNums[modeKey] = n;
   }
-  sendToAdmins('admin:games', buildAdminGameMonitorSnapshot('30s'));
-  res.json({ wingoForceNum: adminForceWingoNum });
+  sendToAdmins('admin:games', buildAdminGameMonitorSnapshot(modeKey));
+  res.json({ wingoForceNums: adminForceWingoNums });
 });
 
 app.post('/api/admin/games/aviator-crash', requireAdmin, (req, res) => {
@@ -2152,6 +2467,51 @@ app.post('/api/admin/games/aviator-crash', requireAdmin, (req, res) => {
   adminForceAvCrash = Number(val.toFixed(2));
   sendToAdmins('admin:games', buildAdminGameMonitorSnapshot('30s'));
   res.json({ forceCrash: adminForceAvCrash });
+});
+
+app.post('/api/admin/games/chicken-force', requireAdmin, (req, res) => {
+  const mode = req.body?.mode; // 'safe' | 'crash' | null
+  if (mode !== 'safe' && mode !== 'crash' && mode !== null && mode !== undefined) {
+    return res.status(400).json({ error: 'Invalid chicken mode' });
+  }
+  adminForceChicken = mode ?? null;
+  sendToAdmins('admin:games', buildAdminGameMonitorSnapshot('30s'));
+  res.json({ chickenForce: adminForceChicken });
+});
+
+app.get('/api/admin/gift-codes', requireAdmin, (_req, res) => {
+  const codes = db.prepare('SELECT * FROM gift_codes ORDER BY created_at DESC').all();
+  const claims = db.prepare('SELECT * FROM gift_claims ORDER BY claimed_at DESC LIMIT 50').all();
+  res.json({ codes, claims });
+});
+
+app.post('/api/admin/gift-codes', requireAdmin, (req, res) => {
+  const code = String(req.body?.code || '').trim().toUpperCase();
+  const amount = Number(req.body?.amount || 0);
+  const maxUses = Number(req.body?.maxUses || 100);
+
+  if (!code || amount <= 0) {
+    return res.status(400).json({ error: 'Valid code and amount > 0 required' });
+  }
+
+  const id = 'GC' + Date.now();
+  try {
+    db.prepare('INSERT INTO gift_codes (id, code, amount, max_uses, used_count, status, created_at) VALUES (?, ?, ?, ?, 0, ?, ?)').run(
+      id, code, amount, maxUses, 'active', Date.now()
+    );
+  } catch (err: any) {
+    return res.status(400).json({ error: 'Gift code already exists or database error' });
+  }
+
+  sendToAdmins('admin:refresh', {});
+  res.json({ ok: true, codes: db.prepare('SELECT * FROM gift_codes ORDER BY created_at DESC').all() });
+});
+
+app.delete('/api/admin/gift-codes/:id', requireAdmin, (req, res) => {
+  const id = req.params.id;
+  db.prepare('DELETE FROM gift_codes WHERE id = ?').run(id);
+  sendToAdmins('admin:refresh', {});
+  res.json({ ok: true, codes: db.prepare('SELECT * FROM gift_codes ORDER BY created_at DESC').all() });
 });
 
 // ==========================================

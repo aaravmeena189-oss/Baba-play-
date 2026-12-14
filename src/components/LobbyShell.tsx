@@ -11,12 +11,13 @@ interface LobbyShellProps {
   config: AppConfig;
   activeTab: LobbyTabKey;
   onTabChange: (tab: LobbyTabKey) => void;
-  onOpenGame: (game: 'wingo' | 'aviator' | 'chicken') => void;
+  onOpenGame: (game: 'wingo' | 'aviator' | 'chicken' | 'slots') => void;
   onOpenDeposit: () => void;
   onOpenWithdraw: () => void;
   onOpenSettings: () => void;
   onOpenVip: () => void;
   onOpenFirstDeposit: () => void;
+  onOpenGiftRedeem: () => void;
   onOpenAdminGate: () => void;
   onOpenSpin: () => void;
   onOpenSupport: () => void;
@@ -57,6 +58,7 @@ export const LobbyShell: React.FC<LobbyShellProps> = ({
   onOpenSettings,
   onOpenVip,
   onOpenFirstDeposit,
+  onOpenGiftRedeem,
   onOpenAdminGate,
   onOpenSpin,
   onOpenSupport,
@@ -338,87 +340,112 @@ export const LobbyShell: React.FC<LobbyShellProps> = ({
               </button>
             </div>
 
-            {/* 8 Category Tiles */}
-            <div className="grid grid-cols-4 gap-2 text-center text-[11px] font-extrabold">
+            {/* 8 Colorful Realistic Category Tiles */}
+            <div className="grid grid-cols-4 gap-2.5 text-center text-[11px] font-extrabold relative">
               <div
                 onClick={() => {
                   playTone('tap');
                   onOpenGame('wingo');
                 }}
-                className="cursor-pointer rounded-2xl p-2 bg-white border-2 border-[#ff5442] text-[#ff5442] shadow-2xs"
+                className="cursor-pointer rounded-2xl p-2.5 bg-gradient-to-br from-orange-50 via-amber-50 to-rose-100 border-2 border-orange-400 text-orange-600 shadow-md hover:scale-[1.03] transition-transform"
               >
-                <div className="w-9 h-9 mx-auto rounded-full bg-orange-50 flex items-center justify-center text-lg mb-1">🔥</div>
-                <span>Popular</span>
+                <div className="w-10 h-10 mx-auto rounded-full bg-gradient-to-tr from-orange-500 to-amber-400 text-white flex items-center justify-center text-xl mb-1.5 shadow-md">🔥</div>
+                <span className="text-slate-900 font-black">Popular</span>
               </div>
               <div
                 onClick={() => {
                   playTone('tap');
                   onOpenGame('wingo');
                 }}
-                className="cursor-pointer rounded-2xl p-2 bg-white border border-slate-100 text-rose-500"
+                className="cursor-pointer rounded-2xl p-2.5 bg-gradient-to-br from-rose-50 via-pink-50 to-red-100 border border-rose-300 text-rose-600 shadow-sm hover:scale-[1.03] transition-transform"
               >
-                <div className="w-9 h-9 mx-auto rounded-full bg-rose-50 flex items-center justify-center text-lg mb-1">🎱</div>
-                <span>Lottery</span>
+                <div className="w-10 h-10 mx-auto rounded-full bg-gradient-to-tr from-rose-500 to-pink-500 text-white flex items-center justify-center text-xl mb-1.5 shadow-md">🎱</div>
+                <span className="text-slate-900 font-black">Lottery</span>
               </div>
               <div
                 onClick={() => {
                   playTone('coin');
-                  onOpenGame('aviator');
+                  onOpenGame('slots');
                 }}
-                className="cursor-pointer rounded-2xl p-2 bg-white border border-slate-100 text-purple-600"
+                className="cursor-pointer rounded-2xl p-2.5 bg-gradient-to-br from-purple-50 via-indigo-50 to-violet-100 border border-purple-300 text-purple-600 shadow-sm hover:scale-[1.03] transition-transform"
               >
-                <div className="w-9 h-9 mx-auto rounded-full bg-purple-50 flex items-center justify-center text-lg mb-1">🎰</div>
-                <span>Slots</span>
+                <div className="w-10 h-10 mx-auto rounded-full bg-gradient-to-tr from-purple-600 to-indigo-500 text-white flex items-center justify-center text-xl mb-1.5 shadow-md">🎰</div>
+                <span className="text-slate-900 font-black">Slots</span>
               </div>
               <div
                 onClick={() => {
                   playTone('takeoff');
                   onOpenGame('aviator');
                 }}
-                className="cursor-pointer rounded-2xl p-2 bg-white border border-slate-100 text-sky-600"
+                className="cursor-pointer rounded-2xl p-2.5 bg-gradient-to-br from-sky-50 via-blue-50 to-indigo-100 border border-sky-300 text-sky-600 shadow-sm hover:scale-[1.03] transition-transform"
               >
-                <div className="w-9 h-9 mx-auto rounded-full bg-sky-50 flex items-center justify-center text-lg mb-1">✈️</div>
-                <span>Original</span>
+                <div className="w-10 h-10 mx-auto rounded-full bg-gradient-to-tr from-sky-500 to-blue-600 text-white flex items-center justify-center text-xl mb-1.5 shadow-md">🎡</div>
+                <span className="text-slate-900 font-black">Originals</span>
               </div>
               <div
                 onClick={() => {
                   playTone('tap');
                   onOpenGame('wingo');
                 }}
-                className="cursor-pointer rounded-2xl p-2 bg-white border border-slate-100 text-indigo-600"
+                className="cursor-pointer rounded-2xl p-2.5 bg-gradient-to-br from-indigo-50 via-violet-50 to-purple-100 border border-indigo-300 text-indigo-600 shadow-sm hover:scale-[1.03] transition-transform"
               >
-                <div className="w-9 h-9 mx-auto rounded-full bg-indigo-50 flex items-center justify-center text-lg mb-1">🎲</div>
-                <span>Casino</span>
+                <div className="w-10 h-10 mx-auto rounded-full bg-gradient-to-tr from-indigo-600 to-purple-600 text-white flex items-center justify-center text-xl mb-1.5 shadow-md">🎲</div>
+                <span className="text-slate-900 font-black">Casino</span>
               </div>
               <div
                 onClick={() => {
                   playTone('hop');
                   onOpenGame('chicken');
                 }}
-                className="cursor-pointer rounded-2xl p-2 bg-white border border-slate-100 text-orange-600"
+                className="cursor-pointer rounded-2xl p-2.5 bg-gradient-to-br from-amber-50 via-orange-50 to-yellow-100 border border-amber-300 text-orange-600 shadow-sm hover:scale-[1.03] transition-transform"
               >
-                <div className="w-9 h-9 mx-auto rounded-full bg-orange-50 flex items-center justify-center text-lg mb-1">⚽</div>
-                <span>Sports</span>
+                <div className="w-10 h-10 mx-auto rounded-full bg-gradient-to-tr from-amber-500 to-orange-600 text-white flex items-center justify-center text-xl mb-1.5 shadow-md">⚽</div>
+                <span className="text-slate-900 font-black">Sports</span>
               </div>
               <div
                 onClick={() => {
                   playTone('tap');
                   onOpenGame('wingo');
                 }}
-                className="cursor-pointer rounded-2xl p-2 bg-white border border-slate-100 text-amber-600"
+                className="cursor-pointer rounded-2xl p-2.5 bg-gradient-to-br from-yellow-50 via-amber-50 to-orange-100 border border-yellow-300 text-amber-600 shadow-sm hover:scale-[1.03] transition-transform"
               >
-                <div className="w-9 h-9 mx-auto rounded-full bg-amber-50 flex items-center justify-center text-lg mb-1">🃏</div>
-                <span>PVC</span>
+                <div className="w-10 h-10 mx-auto rounded-full bg-gradient-to-tr from-yellow-500 to-amber-600 text-white flex items-center justify-center text-xl mb-1.5 shadow-md">🃏</div>
+                <span className="text-slate-900 font-black">PVC</span>
               </div>
               <div
                 onClick={() => {
                   playTone('hop');
                   onOpenGame('chicken');
                 }}
-                className="cursor-pointer rounded-2xl p-2 bg-white border border-slate-100 text-blue-600"
+                className="cursor-pointer rounded-2xl p-2.5 bg-gradient-to-br from-cyan-50 via-teal-50 to-blue-100 border border-cyan-300 text-blue-600 shadow-sm hover:scale-[1.03] transition-transform"
               >
-                <div className="w-9 h-9 mx-auto rounded-full bg-blue-50 flex items-center justify-center text-lg mb-1">🐟</div>
-                <span>Fishing</span>
+                <div className="w-10 h-10 mx-auto rounded-full bg-gradient-to-tr from-teal-500 to-cyan-600 text-white flex items-center justify-center text-xl mb-1.5 shadow-md">🐉</div>
+                <span className="text-slate-900 font-black">Fishing</span>
+              </div>
+
+              {/* Floating Realistic Widgets on Right Side */}
+              <div className="absolute -right-2 top-24 z-20 flex flex-col gap-3 pointer-events-auto">
+                <div
+                  onClick={() => {
+                    playTone('bonus');
+                    onOpenSpin();
+                  }}
+                  className="w-14 h-14 rounded-full bg-gradient-to-tr from-amber-400 via-orange-500 to-yellow-300 border-2 border-white shadow-[0_4px_20px_rgba(245,158,11,0.6)] flex items-center justify-center text-2xl animate-spin cursor-pointer"
+                  style={{ animationDuration: '10s' }}
+                  title="Lucky Wheel"
+                >
+                  🎡
+                </div>
+                <div
+                  onClick={() => {
+                    playTone('tap');
+                    onOpenSupport();
+                  }}
+                  className="w-12 h-12 rounded-full bg-gradient-to-tr from-sky-400 to-indigo-600 border-2 border-white shadow-[0_4px_20px_rgba(14,165,233,0.6)] flex items-center justify-center text-xl text-white animate-bounce cursor-pointer"
+                  title="AI Assistant / Support"
+                >
+                  🤖
+                </div>
               </div>
             </div>
 
@@ -429,7 +456,7 @@ export const LobbyShell: React.FC<LobbyShellProps> = ({
                 <span className="text-[10px] font-bold text-[#ff5442]">HOT • LIVE</span>
               </div>
 
-              <div className="grid grid-cols-3 gap-2.5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 {/* AVIATOR CARD */}
                 <div
                   onClick={() => {
@@ -486,6 +513,22 @@ export const LobbyShell: React.FC<LobbyShellProps> = ({
                     <div className="font-logo text-xs font-black text-emerald-300 tracking-wider">WINGO 30S</div>
                   </div>
                 </div>
+
+                {/* LUCKY SLOTS CARD */}
+                <div
+                  onClick={() => {
+                    playTone('win');
+                    onOpenGame('slots');
+                  }}
+                  className="cursor-pointer rounded-2xl overflow-hidden bg-slate-950 shadow-lg relative h-36 flex flex-col justify-end border border-purple-500/30 active:scale-[0.98] transition-transform"
+                >
+                  <div className="absolute inset-0 bg-gradient-to-br from-purple-900 via-indigo-900 to-pink-900 flex items-center justify-center text-4xl">
+                    🎰
+                  </div>
+                  <div className="relative z-10 p-2 bg-gradient-to-t from-black via-black/65 to-transparent text-center">
+                    <div className="font-logo text-xs font-black text-amber-300 tracking-wider">LUCKY SLOTS</div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -494,72 +537,164 @@ export const LobbyShell: React.FC<LobbyShellProps> = ({
 
       {/* TAB 2: ACTIVITY */}
       {activeTab === 'activity' && (
-        <div className="flex-1 p-4 space-y-3 overflow-y-auto pb-24">
-          <h2 className="text-base font-black text-slate-900">🎉 Activity & Rewards</h2>
-          <div className="rounded-2xl p-4 coral-grad text-white space-y-2 shadow">
-            <div className="text-xs font-extrabold uppercase">Daily Attendance Bonus</div>
-            {user.dailyBonus > 0 ? (
-              <>
-                <p className="text-xs text-white/90">
-                  Check in daily to receive +₹{user.dailyBonus} instant wallet bonus!
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    playTone('bonus');
-                    onClaimDaily();
-                  }}
-                  className="px-4 py-2 rounded-full bg-white text-[#ff5442] text-xs font-extrabold"
-                >
-                  Claim +₹{user.dailyBonus}
-                </button>
-              </>
-            ) : (
-              <>
-                <p className="text-xs text-white/90">
-                  Daily bonus is currently not active for your account. Check back soon!
-                </p>
-                <span className="inline-block px-4 py-2 rounded-full bg-white/20 text-white text-xs font-extrabold">
-                  Not Active
-                </span>
-              </>
-            )}
-          </div>
+        <div className="flex-1 overflow-y-auto pb-24 bg-[#f8f9fc]">
+          {/* Top Coral Header */}
+          <div className="coral-grad pt-6 pb-6 px-4 text-center text-white space-y-4 shadow-md">
+            <div className="flex items-center justify-center gap-1.5 font-logo text-xl font-black tracking-wider text-amber-200">
+              <span>👑 DmPlay</span>
+            </div>
 
-          <div className="rounded-2xl p-4 bg-white border border-orange-200 shadow-2xs flex items-center justify-between gap-3">
-            <div>
-              <div className="text-sm font-black text-slate-900">🎁 Extra First Deposit Bonus</div>
-              <div className="text-xs text-slate-500 mt-0.5">
-                Up to +₹200 extra bonus on your first deposit (₹100 to ₹10,000)
+            <div className="grid grid-cols-2 divide-x divide-white/20 py-1">
+              <div>
+                <div className="text-[11px] text-white/80 uppercase font-semibold">Today's bonus</div>
+                <div className="text-xl font-black text-white tabular-nums mt-0.5">₹0.00</div>
+              </div>
+              <div>
+                <div className="text-[11px] text-white/80 uppercase font-semibold">Total bonus</div>
+                <div className="text-xl font-black text-amber-300 tabular-nums mt-0.5">₹{user.totalCommission.toFixed(2)}</div>
               </div>
             </div>
+
             <button
               type="button"
               onClick={() => {
-                playTone('coin');
-                onOpenFirstDeposit();
+                playTone('tap');
+                onOpenHistory('tx');
               }}
-              className="btn-coral px-4 py-2 rounded-full text-xs font-extrabold text-white shrink-0"
+              className="px-6 py-2 rounded-full bg-white text-[#ff5442] text-xs font-black shadow hover:bg-slate-50 transition-colors"
             >
-              View Bonus
+              Bonus details
             </button>
           </div>
 
-          <div className="rounded-2xl p-4 bg-white border border-slate-100 flex items-center justify-between">
-            <div>
-              <div className="text-sm font-extrabold text-slate-900">Lucky Spin Wheel</div>
-              <div className="text-xs text-slate-500">Win up to ₹500 free bonus</div>
+          <div className="p-3.5 space-y-3.5">
+            {/* Grid of 6 Feature Icons */}
+            <div className="grid grid-cols-4 gap-2.5 bg-white p-3 rounded-2xl shadow-sm border border-slate-100">
+              <div
+                onClick={() => {
+                  playTone('tap');
+                  onOpenHistory('tx');
+                }}
+                className="flex flex-col items-center justify-center p-2 rounded-xl hover:bg-orange-50/50 cursor-pointer text-center group"
+              >
+                <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-xl shadow-inner group-hover:scale-105 transition-transform">
+                  🎖️
+                </div>
+                <span className="text-[10px] font-bold text-slate-700 mt-1.5 leading-tight">Activity Award</span>
+              </div>
+
+              <div
+                onClick={() => {
+                  playTone('nav');
+                  onTabChange('promo');
+                }}
+                className="flex flex-col items-center justify-center p-2 rounded-xl hover:bg-orange-50/50 cursor-pointer text-center group"
+              >
+                <div className="w-12 h-12 rounded-2xl bg-sky-100 text-sky-600 flex items-center justify-center text-xl shadow-inner group-hover:scale-105 transition-transform">
+                  👤
+                </div>
+                <span className="text-[10px] font-bold text-slate-700 mt-1.5 leading-tight">Invitation bonus</span>
+              </div>
+
+              <div
+                onClick={() => {
+                  playTone('coin');
+                  onOpenVip();
+                }}
+                className="flex flex-col items-center justify-center p-2 rounded-xl hover:bg-orange-50/50 cursor-pointer text-center group"
+              >
+                <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-xl shadow-inner group-hover:scale-105 transition-transform">
+                  🪙
+                </div>
+                <span className="text-[10px] font-bold text-slate-700 mt-1.5 leading-tight">Betting rebate</span>
+              </div>
+
+              <div
+                onClick={() => {
+                  playTone('hop');
+                  onOpenGame('wingo');
+                }}
+                className="flex flex-col items-center justify-center p-2 rounded-xl hover:bg-orange-50/50 cursor-pointer text-center group"
+              >
+                <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center text-xl shadow-inner group-hover:scale-105 transition-transform">
+                  🏆
+                </div>
+                <span className="text-[10px] font-bold text-slate-700 mt-1.5 leading-tight">Super Jackpot</span>
+              </div>
+
+              <div
+                onClick={() => {
+                  playTone('coin');
+                  onOpenFirstDeposit();
+                }}
+                className="flex flex-col items-center justify-center p-2 rounded-xl hover:bg-orange-50/50 cursor-pointer text-center group"
+              >
+                <div className="w-12 h-12 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center text-xl shadow-inner group-hover:scale-105 transition-transform">
+                  🎁
+                </div>
+                <span className="text-[10px] font-bold text-slate-700 mt-1.5 leading-tight">First gift</span>
+              </div>
+
+              <div
+                onClick={() => {
+                  playTone('bonus');
+                  onOpenSpin();
+                }}
+                className="flex flex-col items-center justify-center p-2 rounded-xl hover:bg-orange-50/50 cursor-pointer text-center group relative"
+              >
+                <div className="absolute top-1 right-2 w-2.5 h-2.5 rounded-full bg-rose-500 animate-ping" />
+                <div className="absolute top-1 right-2 w-2.5 h-2.5 rounded-full bg-rose-500" />
+                <div className="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-xl shadow-inner group-hover:scale-105 transition-transform">
+                  🎡
+                </div>
+                <span className="text-[10px] font-bold text-slate-700 mt-1.5 leading-tight">Invite Wheel</span>
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={() => {
-                playTone('bonus');
-                onOpenSpin();
-              }}
-              className="btn-coral px-4 py-2 rounded-full text-xs font-extrabold text-white"
-            >
-              Spin
-            </button>
+
+            {/* Two Action Cards: Gifts & Attendance bonus */}
+            <div className="grid grid-cols-2 gap-3">
+              {/* Gifts Card */}
+              <div
+                onClick={() => {
+                  playTone('tap');
+                  onOpenGiftRedeem();
+                }}
+                className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex flex-col justify-between cursor-pointer hover:border-orange-300 transition-colors relative overflow-hidden group"
+              >
+                <div className="space-y-1">
+                  <div className="text-sm font-black text-slate-900">Gifts</div>
+                  <div className="text-[11px] text-slate-500 leading-snug">
+                    Enter the redemption code to receive gift rewards
+                  </div>
+                </div>
+                <div className="mt-4 pt-2 flex items-center justify-between">
+                  <span className="text-xs font-black text-[#ff5442] group-hover:underline">Redeem Now →</span>
+                  <span className="text-2xl">🧧</span>
+                </div>
+              </div>
+
+              {/* Attendance Bonus Card */}
+              <div
+                onClick={() => {
+                  playTone('bonus');
+                  onClaimDaily();
+                }}
+                className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex flex-col justify-between cursor-pointer hover:border-orange-300 transition-colors relative overflow-hidden group"
+              >
+                <div className="space-y-1">
+                  <div className="text-sm font-black text-slate-900">Attendance bonus</div>
+                  <div className="text-[11px] text-slate-500 leading-snug">
+                    The more consecutive you sign in, the higher reward will be.
+                  </div>
+                </div>
+                <div className="mt-4 pt-2 flex items-center justify-between">
+                  <span className="text-xs font-black text-emerald-600 group-hover:underline">
+                    {user.dailyBonus > 0 ? `Claim +₹${user.dailyBonus}` : 'Claimed ✓'}
+                  </span>
+                  <span className="text-2xl">📅</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
       )}
